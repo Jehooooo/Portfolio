@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai'
 import { getSystemInstruction } from '@/lib/jehosue-knowledge'
+import { detectLanguage, buildLanguageDirective } from '@/lib/language-detector'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limiter'
 import { getDatabase } from '@/lib/mongodb'
 import { isTrivialMessage } from '@/lib/trivial-message-filter'
@@ -134,6 +135,10 @@ export async function POST(request: Request) {
 
     const lastMessage = validatedMessages[validatedMessages.length - 1].content
 
+    // Automatic Language Detection: Prioritize the visitor's latest message
+    const languageDetection = detectLanguage(rawVisitorMessage)
+    const languageDirective = buildLanguageDirective(languageDetection, rawVisitorMessage)
+
     // EARLY PERSISTENCE: Save user message immediately to MongoDB upon receipt
     // This ensures no user message is ever lost, regardless of subsequent AI status
     const userPersistResult = await recordUserMessage({
@@ -171,6 +176,8 @@ export async function POST(request: Request) {
         body: JSON.stringify({
           session_id: sessionId,
           messages: validatedMessages,
+          language: languageDetection.detectedLanguage,
+          language_directive: languageDirective,
         }),
         signal: AbortSignal.timeout(15000),
       })
@@ -285,6 +292,7 @@ export async function POST(request: Request) {
       dynamicKnowledge,
       visitorContext,
       relevantConversationsContext,
+      languageDirective,
     )
 
     const candidateModels = [
