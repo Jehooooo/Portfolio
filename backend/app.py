@@ -11,6 +11,7 @@ from google.genai import types
 from config import GEMINI_API_KEY, PORT, ADMIN_SECRET, ENABLE_RLS
 from db import get_conversations_collection, get_knowledge_collection, get_db, check_db_status
 from knowledge_base import build_system_instruction
+from language_detector import detect_language, build_language_directive
 from processor import process_unprocessed_conversations
 from query_params import (
     sanitize_str,
@@ -349,7 +350,13 @@ def chat():
                     parts=[types.Part.from_text(text=content)]
                 ))
 
-        system_instruction = build_system_instruction()
+        # Automatic Language Detection for latest user message
+        req_lang_directive = data.get("language_directive")
+        if not req_lang_directive or not isinstance(req_lang_directive, str):
+            lang_detect = detect_language(visitor_message)
+            req_lang_directive = build_language_directive(lang_detect, visitor_message)
+
+        system_instruction = build_system_instruction(language_directive=req_lang_directive)
         client = genai.Client(api_key=GEMINI_API_KEY)
 
         response_text = ""
