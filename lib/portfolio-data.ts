@@ -339,6 +339,24 @@ export const certifications: Certificate[] = [
     description:
       'Verified freeCodeCamp certification proving mastery of HTML5, CSS3, responsive layouts, Flexbox, and CSS Grid.',
   },
+  {
+    id: 'ai-fluency-anthropic',
+    title: 'AI Fluency: Framework & Foundations',
+    issuer: 'Anthropic',
+    fileUrl: '/documents/AI_Fluency_Framework_and_Foundations.pdf',
+    fileType: 'pdf',
+    description:
+      'Verified certificate of completion covering AI fluency frameworks, foundational AI principles, and effective human-AI collaboration.',
+  },
+  {
+    id: 'mayerfeld-frontend-practicum',
+    title: 'Mayerfeld Practicum Program® — Frontend Development',
+    issuer: 'Mayerfeld Consulting',
+    fileUrl: '/documents/Mayerfeld_Practicum_Frontend_Development.pdf',
+    fileType: 'pdf',
+    description:
+      'Verified practicum certification in Frontend Development recognizing practical engineering execution and modern web interface development.',
+  },
 ]
 
 export const softSkills = [

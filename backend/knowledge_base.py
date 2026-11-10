@@ -78,6 +78,12 @@ TECHNICAL SKILLS (SHARE WHEN RELEVANT OR ASKED):
 - Frameworks & UI: React 18, Next.js, Django, Flask, Vite, Tailwind CSS, HTML5, CSS3
 - Databases: MongoDB, MySQL, SQLAlchemy, PyMySQL, REST APIs
 - Tools: Git, GitHub, Vercel
+- Certifications:
+  * AI Fluency: Framework & Foundations (Anthropic)
+  * Mayerfeld Practicum Program® — Frontend Development (Mayerfeld Consulting)
+  * Introduction to Cybersecurity (Cisco Networking Academy)
+  * Python Essentials 1 & Python Essentials 2 (Cisco Networking Academy)
+  * Responsive Web Design V8 (freeCodeCamp)
 - Lead Project: DMMMSU Disaster/Emergency Reports Management System (Incident management platform with real-time analytics, automated alerts, and audit exports).
 """
 
