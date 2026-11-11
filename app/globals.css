@@ -345,62 +345,30 @@
 
 /* ── Smooth Slimy Sliding Navigation Indicator ── */
 .nav-slimy-goo-layer {
-  opacity: 0.1;
+  opacity: 0.12;
+  filter: url(#slimy-nav-goo);
   transform: translateZ(0);
   backface-visibility: hidden;
-  @media (prefers-reduced-motion: no-preference) {
-    filter: url(#slimy-nav-goo);
-  }
+  will-change: filter;
 }
 
 .dark .nav-slimy-goo-layer {
-  opacity: 0.12;
+  opacity: 0.14;
 }
 
 .nav-slimy-blob {
   position: absolute;
   top: 0;
   left: 0;
-  width: 100px;
-  height: 100px;
-  transform-origin: 0 0;
+  border-radius: 9999px;
   background-color: var(--foreground);
-  will-change: transform, border-radius;
+  will-change: transform, width, height, border-radius;
   pointer-events: none;
-}
-
-.nav-slimy-rim {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100px;
-  height: 100px;
-  transform-origin: 0 0;
-  border: 1px solid rgba(28, 24, 21, 0.08);
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.18) 0%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
-  will-change: transform, border-radius;
-  pointer-events: none;
-}
-
-.dark .nav-slimy-rim {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.05) 0%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
 }
 
 @media (forced-colors: active) {
-  .nav-slimy-rim {
-    border: 2px solid Highlight;
-    background: transparent;
+  .nav-slimy-blob {
+    outline: 2px solid Highlight;
   }
 }
 
@@ -412,9 +380,6 @@
     opacity: 1;
     transform: none;
     transition: none;
-  }
-  .nav-slimy-goo-layer {
-    filter: none;
   }
 }
 

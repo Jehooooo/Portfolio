@@ -15,10 +15,6 @@ interface HorizontalBlobState {
   right: number
   vLeft: number
   vRight: number
-  tailLeft: number
-  tailRight: number
-  vTailLeft: number
-  vTailRight: number
   y: number
   height: number
   targetLeft: number
@@ -37,10 +33,6 @@ interface VerticalBlobState {
   bottom: number
   vTop: number
   vBottom: number
-  tailTop: number
-  tailBottom: number
-  vTailTop: number
-  vTailBottom: number
   x: number
   width: number
   targetTop: number
@@ -53,24 +45,21 @@ interface VerticalBlobState {
   direction: number
 }
 
-function applyBoxTransform(
+function setBlobRect(
   el: HTMLElement | null,
   x: number,
   y: number,
   width: number,
   height: number,
-  rTL: number,
-  rTR: number,
-  rBR: number,
-  rBL: number
+  radiusPx = 9999
 ) {
   if (!el) return
-  const safeW = Math.max(4, width)
-  const safeH = Math.max(4, height)
-  const sx = safeW / 100
-  const sy = safeH / 100
-  el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale3d(${sx.toFixed(4)}, ${sy.toFixed(4)}, 1)`
-  el.style.borderRadius = `${(rTL / sx).toFixed(2)}px ${(rTR / sx).toFixed(2)}px ${(rBR / sx).toFixed(2)}px ${(rBL / sx).toFixed(2)}px / ${(rTL / sy).toFixed(2)}px ${(rTR / sy).toFixed(2)}px ${(rBR / sy).toFixed(2)}px ${(rBL / sy).toFixed(2)}px`
+  const w = Math.max(6, width)
+  const h = Math.max(6, height)
+  el.style.width = `${w.toFixed(2)}px`
+  el.style.height = `${h.toFixed(2)}px`
+  el.style.borderRadius = `${radiusPx}px`
+  el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`
 }
 
 export function SiteNav() {
@@ -78,15 +67,16 @@ export function SiteNav() {
   const [open, setOpen] = useState(false)
   const [activeSection, setActiveSection] = useState('home')
   const [indicatorReady, setIndicatorReady] = useState(false)
+  const activeSectionRef = useRef('home')
   const isClickNavigatingRef = useRef(false)
   const clickNavTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
-  // Desktop horizontal indicator refs
+  // Desktop horizontal 3-blob slime refs (Head + Pinched Bridge + Viscous Tail)
   const desktopListRef = useRef<HTMLUListElement | null>(null)
   const desktopLinkRefs = useRef<Record<string, HTMLAnchorElement | null>>({})
-  const desktopMainBlobRef = useRef<HTMLDivElement | null>(null)
-  const desktopTrailBlobRef = useRef<HTMLDivElement | null>(null)
-  const desktopRimBlobRef = useRef<HTMLDivElement | null>(null)
+  const desktopHeadBlobRef = useRef<HTMLDivElement | null>(null)
+  const desktopBridgeBlobRef = useRef<HTMLDivElement | null>(null)
+  const desktopTailBlobRef = useRef<HTMLDivElement | null>(null)
   const desktopRafRef = useRef<number | null>(null)
   const desktopLastTimeRef = useRef<number | null>(null)
   const desktopPhysicsRef = useRef<HorizontalBlobState>({
@@ -95,10 +85,6 @@ export function SiteNav() {
     right: 72,
     vLeft: 0,
     vRight: 0,
-    tailLeft: 10,
-    tailRight: 62,
-    vTailLeft: 0,
-    vTailRight: 0,
     y: 0,
     height: 36,
     targetLeft: 0,
@@ -111,12 +97,12 @@ export function SiteNav() {
     direction: 1,
   })
 
-  // Mobile vertical indicator refs
+  // Mobile vertical 3-blob slime refs
   const mobileListRef = useRef<HTMLUListElement | null>(null)
   const mobileLinkRefs = useRef<Record<string, HTMLAnchorElement | null>>({})
-  const mobileMainBlobRef = useRef<HTMLDivElement | null>(null)
-  const mobileTrailBlobRef = useRef<HTMLDivElement | null>(null)
-  const mobileRimBlobRef = useRef<HTMLDivElement | null>(null)
+  const mobileHeadBlobRef = useRef<HTMLDivElement | null>(null)
+  const mobileBridgeBlobRef = useRef<HTMLDivElement | null>(null)
+  const mobileTailBlobRef = useRef<HTMLDivElement | null>(null)
   const mobileRafRef = useRef<number | null>(null)
   const mobileLastTimeRef = useRef<number | null>(null)
   const mobilePhysicsRef = useRef<VerticalBlobState>({
@@ -125,10 +111,6 @@ export function SiteNav() {
     bottom: 48,
     vTop: 0,
     vBottom: 0,
-    tailTop: 8,
-    tailBottom: 40,
-    vTailTop: 0,
-    vTailBottom: 0,
     x: 12,
     width: 280,
     targetTop: 0,
@@ -141,87 +123,99 @@ export function SiteNav() {
     direction: 1,
   })
 
-  const prefersReducedMotion = useCallback(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return false
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  }, [])
-
-  // Render current desktop horizontal blob state to DOM
+  // Render the 3-part horizontal liquid slime (Head, Pinched Bridge, Viscous Tail)
   const renderDesktopBlob = useCallback((s: HorizontalBlobState) => {
-    const targetWidth = Math.max(24, s.targetRight - s.targetLeft)
-    const span = Math.max(24, s.right - s.left)
-    const stretchRatio = span / targetWidth
+    const targetWidth = Math.max(28, s.targetRight - s.targetLeft)
+    const totalSpan = Math.max(24, s.right - s.left)
+    const stretch = Math.max(0, (totalSpan - targetWidth) / targetWidth)
 
-    // Volume-conserving jelly counter-oscillation on arrival
-    const jellySettleWeight = Math.max(0, 1 - Math.max(0, stretchRatio - 1) * 1.3)
-    const jellyBounce = s.jellyPos * jellySettleWeight
+    // Volume-conserving jelly bounce when the tail slams into the head on arrival
+    const settleWeight = Math.max(0, 1 - stretch * 1.1)
+    const jellyBounce = s.jellyPos * settleWeight
 
-    const renderWidth = Math.max(24, span * (1 - jellyBounce * 0.6))
-    const renderLeft = (s.left + s.right) * 0.5 - renderWidth * 0.5
-
-    const scaleY = Math.min(1.16, Math.max(0.72, 1 + s.jellyPos))
-    const renderHeight = Math.max(18, s.targetHeight * scaleY)
-    const renderTop = s.targetY + (s.targetHeight - renderHeight) * 0.5
-
-    // Organic asymmetric liquid corners while stretching, settling to 10px pill corners at rest
-    const baseRadius = 10
-    const motionFactor = Math.min(1, Math.max(0, (stretchRatio - 1.02) * 1.6))
-    const leadRadius = baseRadius + motionFactor * ( renderHeight * 0.48 - baseRadius )
-    const trailRadius = baseRadius + motionFactor * ( renderHeight * 0.42 - baseRadius )
-    const rLeft = s.direction >= 0 ? trailRadius : leadRadius
-    const rRight = s.direction >= 0 ? leadRadius : trailRadius
-
-    applyBoxTransform(
-      desktopMainBlobRef.current,
-      renderLeft,
-      renderTop,
-      renderWidth,
-      renderHeight,
-      rLeft,
-      rRight,
-      rRight,
-      rLeft
+    // 1. Head Blob (leads the movement and performs the elastic jelly settle)
+    const baseHeadW = Math.min(
+      totalSpan,
+      targetWidth * (1 + Math.min(0.28, stretch * 0.25))
     )
-
-    applyBoxTransform(
-      desktopRimBlobRef.current,
-      renderLeft,
-      renderTop,
-      renderWidth,
-      renderHeight,
-      rLeft,
-      rRight,
-      rRight,
-      rLeft
+    const headWidth = Math.max(24, baseHeadW * (1 - jellyBounce * 0.65))
+    const headScaleY = Math.min(
+      1.22,
+      Math.max(0.7, (1 - Math.min(0.22, stretch * 0.16)) * (1 + jellyBounce * 0.85))
     )
+    const headHeight = Math.max(18, s.targetHeight * headScaleY)
+    const headTop = s.targetY + (s.targetHeight - headHeight) * 0.5
 
-    // Trailing slime droplet inside the gooey metaball filter
-    const tailSpan = Math.max(18, s.tailRight - s.tailLeft)
-    const tailDistance = Math.abs(
-      (s.left + s.right) * 0.5 - (s.tailLeft + s.tailRight) * 0.5
+    let headLeft: number
+    if (stretch < 0.02) {
+      // Centered on [s.left, s.right] during final jelly wobble
+      headLeft = (s.left + s.right) * 0.5 - headWidth * 0.5
+    } else if (s.direction >= 0) {
+      headLeft = s.right - headWidth
+    } else {
+      headLeft = s.left
+    }
+
+    // 2. Tail Blob (viscous droplet lagging at the trailing end)
+    const tailWidth = Math.min(
+      totalSpan * 0.85,
+      targetWidth * Math.max(0.48, 0.86 - stretch * 0.18)
     )
-    const tailStretch = Math.min(1, tailDistance / Math.max(1, targetWidth))
     const tailHeight = Math.max(
       14,
-      s.targetHeight * (0.86 - tailStretch * 0.24) * scaleY
+      s.targetHeight * Math.max(0.54, 0.9 - stretch * 0.22)
     )
     const tailTop = s.targetY + (s.targetHeight - tailHeight) * 0.5
-    const tailRadius = tailHeight * 0.48
+    const tailLeft =
+      stretch < 0.02
+        ? headLeft + (headWidth - tailWidth) * 0.5
+        : s.direction >= 0
+          ? s.left
+          : s.right - tailWidth
 
-    applyBoxTransform(
-      desktopTrailBlobRef.current,
-      s.tailLeft,
+    // 3. Slimy Bridge Tendril (narrower waist connecting Tail and Head for hourglass metaball effect)
+    const bridgeStart =
+      s.direction >= 0 ? tailLeft + tailWidth * 0.28 : headLeft + headWidth * 0.28
+    const bridgeEnd =
+      s.direction >= 0
+        ? headLeft + headWidth * 0.72
+        : tailLeft + tailWidth * 0.72
+    const bridgeWidth = Math.max(16, bridgeEnd - bridgeStart)
+    const bridgeHeight = Math.max(
+      10,
+      s.targetHeight * Math.max(0.36, 0.82 - stretch * 0.36) * (1 + jellyBounce * 0.4)
+    )
+    const bridgeTop = s.targetY + (s.targetHeight - bridgeHeight) * 0.5
+
+    const pillRadius = stretch > 0.04 ? 9999 : 11
+
+    setBlobRect(
+      desktopHeadBlobRef.current,
+      headLeft,
+      headTop,
+      headWidth,
+      headHeight,
+      pillRadius
+    )
+    setBlobRect(
+      desktopBridgeBlobRef.current,
+      bridgeStart,
+      bridgeTop,
+      bridgeWidth,
+      bridgeHeight,
+      9999
+    )
+    setBlobRect(
+      desktopTailBlobRef.current,
+      tailLeft,
       tailTop,
-      tailSpan,
+      tailWidth,
       tailHeight,
-      tailRadius,
-      tailRadius,
-      tailRadius,
-      tailRadius
+      9999
     )
   }, [])
 
-  // Step desktop horizontal spring physics
+  // Step desktop horizontal slime spring physics
   const stepDesktopPhysics = useCallback(
     (now: number) => {
       const s = desktopPhysicsRef.current
@@ -231,14 +225,14 @@ export function SiteNav() {
 
       const subSteps = 2
       const dt = rawDt / subSteps
-      const targetWidth = Math.max(24, s.targetRight - s.targetLeft)
+      const targetWidth = Math.max(28, s.targetRight - s.targetLeft)
 
       for (let i = 0; i < subSteps; i++) {
-        // Leading edge uses fast responsive spring; trailing edge uses viscous slimy spring
-        const kLead = 310
-        const dLead = 22
-        const kTrail = 140
-        const dTrail = 15.5
+        // Leading edge shoots ahead rapidly; trailing edge peels off with slimy viscosity
+        const kLead = 240
+        const dLead = 18.5
+        const kTrail = 82
+        const dTrail = 12.5
 
         const kLeft = s.direction < 0 ? kLead : kTrail
         const dLeft = s.direction < 0 ? dLead : dTrail
@@ -248,10 +242,10 @@ export function SiteNav() {
         let aLeft = (s.targetLeft - s.left) * kLeft - s.vLeft * dLeft
         let aRight = (s.targetRight - s.right) * kRight - s.vRight * dRight
 
-        // Surface tension pulls the trailing edge harder when stretched
+        // Surface tension pulls the viscous trailing edge harder once stretched
         const currentSpan = Math.max(24, s.right - s.left)
-        const excessStretch = Math.max(0, currentSpan - targetWidth * 1.1)
-        const tensionForce = excessStretch * 95
+        const excessStretch = Math.max(0, currentSpan - targetWidth * 1.15)
+        const tensionForce = excessStretch * 55
 
         if (s.direction >= 0) {
           aLeft += tensionForce
@@ -264,59 +258,24 @@ export function SiteNav() {
         s.left += s.vLeft * dt
         s.right += s.vRight * dt
 
-        // Soft cap maximum slime elongation so it stays a cohesive liquid slug
-        const maxSpan = targetWidth * 2.25
+        // Soft cap maximum slime elongation at 2.8x pill width so even long jumps stay cohesive
+        const maxSpan = targetWidth * 2.8
         if (s.right - s.left > maxSpan) {
           if (s.direction >= 0) {
             s.left = s.right - maxSpan
-            s.vLeft = Math.max(s.vLeft, s.vRight * 0.85)
+            s.vLeft = Math.max(s.vLeft, s.vRight * 0.8)
           } else {
             s.right = s.left + maxSpan
-            s.vRight = Math.min(s.vRight, s.vLeft * 0.85)
+            s.vRight = Math.min(s.vRight, s.vLeft * 0.8)
           }
         }
 
         // Prevent edge inversion during rapid mid-air reversals
-        const minSpan = Math.min(targetWidth * 0.75, 36)
+        const minSpan = Math.min(targetWidth * 0.72, 34)
         if (s.right - s.left < minSpan) {
           const mid = (s.left + s.right) * 0.5
           s.left = mid - minSpan * 0.5
           s.right = mid + minSpan * 0.5
-        }
-
-        // Secondary trailing slime droplet springs
-        const inset = targetWidth * 0.14
-        const targetTailL = s.targetLeft + inset
-        const targetTailR = s.targetRight - inset
-        const kDropLead = 210
-        const dDropLead = 18
-        const kDropTrail = 108
-        const dDropTrail = 14
-
-        const kTL = s.direction < 0 ? kDropLead : kDropTrail
-        const dTL = s.direction < 0 ? dDropLead : dDropTrail
-        const kTR = s.direction >= 0 ? kDropLead : kDropTrail
-        const dTR = s.direction >= 0 ? dDropLead : dDropTrail
-
-        const aTL = (targetTailL - s.tailLeft) * kTL - s.vTailLeft * dTL
-        const aTR = (targetTailR - s.tailRight) * kTR - s.vTailRight * dTR
-
-        s.vTailLeft += aTL * dt
-        s.vTailRight += aTR * dt
-        s.tailLeft += s.vTailLeft * dt
-        s.tailRight += s.vTailRight * dt
-
-        // Keep droplet tethered near the trailing neck of the main blob
-        const maxDropLag = targetWidth * 1.45
-        if (s.direction >= 0 && s.left - s.tailLeft > maxDropLag) {
-          s.tailLeft = s.left - maxDropLag
-        } else if (s.direction < 0 && s.tailRight - s.right > maxDropLag) {
-          s.tailRight = s.right + maxDropLag
-        }
-        if (s.tailRight - s.tailLeft < 18) {
-          const tMid = (s.tailLeft + s.tailRight) * 0.5
-          s.tailLeft = tMid - 9
-          s.tailRight = tMid + 9
         }
 
         // Squash-and-stretch + elastic jelly settle oscillator
@@ -325,19 +284,19 @@ export function SiteNav() {
         s.prevSpan = newSpan
 
         const stretchRatio = newSpan / targetWidth
-        const targetJelly = -Math.min(0.24, Math.max(0, stretchRatio - 1) * 0.28)
+        const targetJelly = -Math.min(0.28, Math.max(0, stretchRatio - 1) * 0.3)
 
-        // When the trailing tail snaps into the target pill, inject a jelly compression impulse
+        // When the stretched tail snaps into the head, inject a juicy jelly compression impulse
         const compressionImpulse =
-          spanRate < -45 ? Math.min(2.6, -spanRate * 0.0022) : 0
+          spanRate < -35 ? Math.min(3.4, -spanRate * 0.0028) : 0
 
         const aJelly =
-          (targetJelly - s.jellyPos) * 390 -
-          s.jellyVel * 13.5 +
-          compressionImpulse * 65
+          (targetJelly - s.jellyPos) * 340 -
+          s.jellyVel * 10.5 +
+          compressionImpulse * 75
 
         s.jellyVel += aJelly * dt
-        s.jellyPos = Math.min(0.18, Math.max(-0.26, s.jellyPos + s.jellyVel * dt))
+        s.jellyPos = Math.min(0.24, Math.max(-0.3, s.jellyPos + s.jellyVel * dt))
       }
 
       renderDesktopBlob(s)
@@ -348,19 +307,13 @@ export function SiteNav() {
         Math.abs(s.vLeft) < 1 &&
         Math.abs(s.vRight) < 1 &&
         Math.abs(s.jellyPos) < 0.003 &&
-        Math.abs(s.jellyVel) < 0.02 &&
-        Math.abs(s.targetLeft + targetWidth * 0.14 - s.tailLeft) < 0.5 &&
-        Math.abs(s.targetRight - targetWidth * 0.14 - s.tailRight) < 0.5
+        Math.abs(s.jellyVel) < 0.02
 
       if (settled) {
         s.left = s.targetLeft
         s.right = s.targetRight
         s.vLeft = 0
         s.vRight = 0
-        s.tailLeft = s.targetLeft + targetWidth * 0.14
-        s.tailRight = s.targetRight - targetWidth * 0.14
-        s.vTailLeft = 0
-        s.vTailRight = 0
         s.jellyPos = 0
         s.jellyVel = 0
         s.prevSpan = targetWidth
@@ -374,59 +327,83 @@ export function SiteNav() {
     [renderDesktopBlob]
   )
 
-  // Render current mobile vertical blob state to DOM
+  // Render the 3-part vertical liquid slime for mobile menu
   const renderMobileBlob = useCallback((s: VerticalBlobState) => {
     const targetHeight = Math.max(28, s.targetBottom - s.targetTop)
-    const span = Math.max(28, s.bottom - s.top)
-    const stretchRatio = span / targetHeight
+    const totalSpan = Math.max(28, s.bottom - s.top)
+    const stretch = Math.max(0, (totalSpan - targetHeight) / targetHeight)
 
-    const jellySettleWeight = Math.max(0, 1 - Math.max(0, stretchRatio - 1) * 1.3)
-    const jellyBounce = s.jellyPos * jellySettleWeight
+    const settleWeight = Math.max(0, 1 - stretch * 1.1)
+    const jellyBounce = s.jellyPos * settleWeight
 
-    const renderHeight = Math.max(28, span * (1 - jellyBounce * 0.5))
-    const renderTop = (s.top + s.bottom) * 0.5 - renderHeight * 0.5
-
-    const scaleX = Math.min(1.04, Math.max(0.88, 1 + s.jellyPos * 0.45))
-    const renderWidth = Math.max(40, s.targetWidth * scaleX)
-    const renderLeft = s.targetX + (s.targetWidth - renderWidth) * 0.5
-
-    const radius = 10
-    applyBoxTransform(
-      mobileMainBlobRef.current,
-      renderLeft,
-      renderTop,
-      renderWidth,
-      renderHeight,
-      radius,
-      radius,
-      radius,
-      radius
+    const baseHeadH = Math.min(
+      totalSpan,
+      targetHeight * (1 + Math.min(0.25, stretch * 0.22))
     )
-    applyBoxTransform(
-      mobileRimBlobRef.current,
-      renderLeft,
-      renderTop,
-      renderWidth,
-      renderHeight,
-      radius,
-      radius,
-      radius,
-      radius
+    const headHeight = Math.max(24, baseHeadH * (1 - jellyBounce * 0.5))
+    const headScaleX = Math.min(
+      1.05,
+      Math.max(0.86, (1 - Math.min(0.12, stretch * 0.08)) * (1 + jellyBounce * 0.35))
     )
+    const headWidth = Math.max(40, s.targetWidth * headScaleX)
+    const headLeft = s.targetX + (s.targetWidth - headWidth) * 0.5
 
-    const tailSpan = Math.max(20, s.tailBottom - s.tailTop)
-    const tailWidth = renderWidth * 0.92
+    let headTop: number
+    if (stretch < 0.02) {
+      headTop = (s.top + s.bottom) * 0.5 - headHeight * 0.5
+    } else if (s.direction >= 0) {
+      headTop = s.bottom - headHeight
+    } else {
+      headTop = s.top
+    }
+
+    const tailHeight = Math.min(
+      totalSpan * 0.85,
+      targetHeight * Math.max(0.5, 0.86 - stretch * 0.18)
+    )
+    const tailWidth = Math.max(36, s.targetWidth * Math.max(0.82, 0.94 - stretch * 0.1))
     const tailLeft = s.targetX + (s.targetWidth - tailWidth) * 0.5
-    applyBoxTransform(
-      mobileTrailBlobRef.current,
+    const tailTop =
+      stretch < 0.02
+        ? headTop + (headHeight - tailHeight) * 0.5
+        : s.direction >= 0
+          ? s.top
+          : s.bottom - tailHeight
+
+    const bridgeStart =
+      s.direction >= 0 ? tailTop + tailHeight * 0.28 : headTop + headHeight * 0.28
+    const bridgeEnd =
+      s.direction >= 0 ? headTop + headHeight * 0.72 : tailTop + tailHeight * 0.72
+    const bridgeHeight = Math.max(16, bridgeEnd - bridgeStart)
+    const bridgeWidth = Math.max(
+      32,
+      s.targetWidth * Math.max(0.74, 0.9 - stretch * 0.14)
+    )
+    const bridgeLeft = s.targetX + (s.targetWidth - bridgeWidth) * 0.5
+
+    setBlobRect(
+      mobileHeadBlobRef.current,
+      headLeft,
+      headTop,
+      headWidth,
+      headHeight,
+      11
+    )
+    setBlobRect(
+      mobileBridgeBlobRef.current,
+      bridgeLeft,
+      bridgeStart,
+      bridgeWidth,
+      bridgeHeight,
+      16
+    )
+    setBlobRect(
+      mobileTailBlobRef.current,
       tailLeft,
-      s.tailTop,
+      tailTop,
       tailWidth,
-      tailSpan,
-      radius,
-      radius,
-      radius,
-      radius
+      tailHeight,
+      14
     )
   }, [])
 
@@ -443,10 +420,10 @@ export function SiteNav() {
       const targetHeight = Math.max(28, s.targetBottom - s.targetTop)
 
       for (let i = 0; i < subSteps; i++) {
-        const kLead = 300
-        const dLead = 22
-        const kTrail = 145
-        const dTrail = 16
+        const kLead = 240
+        const dLead = 18.5
+        const kTrail = 85
+        const dTrail = 13
 
         const kTop = s.direction < 0 ? kLead : kTrail
         const dTop = s.direction < 0 ? dLead : dTrail
@@ -457,8 +434,8 @@ export function SiteNav() {
         let aBottom = (s.targetBottom - s.bottom) * kBottom - s.vBottom * dBottom
 
         const currentSpan = Math.max(28, s.bottom - s.top)
-        const excessStretch = Math.max(0, currentSpan - targetHeight * 1.1)
-        const tensionForce = excessStretch * 90
+        const excessStretch = Math.max(0, currentSpan - targetHeight * 1.15)
+        const tensionForce = excessStretch * 55
 
         if (s.direction >= 0) {
           aTop += tensionForce
@@ -471,51 +448,40 @@ export function SiteNav() {
         s.top += s.vTop * dt
         s.bottom += s.vBottom * dt
 
-        const maxSpan = targetHeight * 2.15
+        const maxSpan = targetHeight * 2.5
         if (s.bottom - s.top > maxSpan) {
           if (s.direction >= 0) {
             s.top = s.bottom - maxSpan
-            s.vTop = Math.max(s.vTop, s.vBottom * 0.85)
+            s.vTop = Math.max(s.vTop, s.vBottom * 0.8)
           } else {
             s.bottom = s.top + maxSpan
-            s.vBottom = Math.min(s.vBottom, s.vTop * 0.85)
+            s.vBottom = Math.min(s.vBottom, s.vTop * 0.8)
           }
         }
 
-        const minSpan = Math.min(targetHeight * 0.75, 32)
+        const minSpan = Math.min(targetHeight * 0.72, 32)
         if (s.bottom - s.top < minSpan) {
           const mid = (s.top + s.bottom) * 0.5
           s.top = mid - minSpan * 0.5
           s.bottom = mid + minSpan * 0.5
         }
 
-        const inset = targetHeight * 0.14
-        const targetTailT = s.targetTop + inset
-        const targetTailB = s.targetBottom - inset
-        const aTT = (targetTailT - s.tailTop) * 120 - s.vTailTop * 15
-        const aTB = (targetTailB - s.tailBottom) * 120 - s.vTailBottom * 15
-
-        s.vTailTop += aTT * dt
-        s.vTailBottom += aTB * dt
-        s.tailTop += s.vTailTop * dt
-        s.tailBottom += s.vTailBottom * dt
-
         const newSpan = Math.max(28, s.bottom - s.top)
         const spanRate = (newSpan - s.prevSpan) / dt
         s.prevSpan = newSpan
 
         const stretchRatio = newSpan / targetHeight
-        const targetJelly = -Math.min(0.18, Math.max(0, stretchRatio - 1) * 0.22)
+        const targetJelly = -Math.min(0.22, Math.max(0, stretchRatio - 1) * 0.25)
         const compressionImpulse =
-          spanRate < -40 ? Math.min(2.2, -spanRate * 0.002) : 0
+          spanRate < -35 ? Math.min(2.8, -spanRate * 0.0024) : 0
 
         const aJelly =
-          (targetJelly - s.jellyPos) * 380 -
-          s.jellyVel * 14 +
-          compressionImpulse * 55
+          (targetJelly - s.jellyPos) * 340 -
+          s.jellyVel * 11 +
+          compressionImpulse * 65
 
         s.jellyVel += aJelly * dt
-        s.jellyPos = Math.min(0.14, Math.max(-0.2, s.jellyPos + s.jellyVel * dt))
+        s.jellyPos = Math.min(0.2, Math.max(-0.25, s.jellyPos + s.jellyVel * dt))
       }
 
       renderMobileBlob(s)
@@ -533,10 +499,6 @@ export function SiteNav() {
         s.bottom = s.targetBottom
         s.vTop = 0
         s.vBottom = 0
-        s.tailTop = s.targetTop + targetHeight * 0.14
-        s.tailBottom = s.targetBottom - targetHeight * 0.14
-        s.vTailTop = 0
-        s.vTailBottom = 0
         s.jellyPos = 0
         s.jellyVel = 0
         s.prevSpan = targetHeight
@@ -553,8 +515,6 @@ export function SiteNav() {
   // Sync target indicator bounds whenever activeSection or layout changes
   const syncIndicators = useCallback(
     (sectionId: string, immediate = false) => {
-      const reduced = immediate || prefersReducedMotion()
-
       // 1. Desktop horizontal indicator
       const desktopList = desktopListRef.current
       const desktopLink = desktopLinkRefs.current[sectionId]
@@ -563,7 +523,7 @@ export function SiteNav() {
         const targetRight = targetLeft + desktopLink.offsetWidth
         const targetY = desktopLink.offsetTop
         const targetHeight = desktopLink.offsetHeight
-        const targetWidth = Math.max(24, targetRight - targetLeft)
+        const targetWidth = Math.max(28, targetRight - targetLeft)
 
         const s = desktopPhysicsRef.current
         const currentCenter = (s.left + s.right) * 0.5
@@ -578,16 +538,12 @@ export function SiteNav() {
         s.targetY = targetY
         s.targetHeight = targetHeight
 
-        if (!s.initialized || reduced) {
+        if (!s.initialized || immediate) {
           s.initialized = true
           s.left = targetLeft
           s.right = targetRight
           s.vLeft = 0
           s.vRight = 0
-          s.tailLeft = targetLeft + targetWidth * 0.14
-          s.tailRight = targetRight - targetWidth * 0.14
-          s.vTailLeft = 0
-          s.vTailRight = 0
           s.y = targetY
           s.height = targetHeight
           s.jellyPos = 0
@@ -628,16 +584,12 @@ export function SiteNav() {
         ms.targetX = targetX
         ms.targetWidth = targetWidth
 
-        if (!ms.initialized || reduced) {
+        if (!ms.initialized || immediate) {
           ms.initialized = true
           ms.top = targetTop
           ms.bottom = targetBottom
           ms.vTop = 0
           ms.vBottom = 0
-          ms.tailTop = targetTop + targetHeight * 0.14
-          ms.tailBottom = targetBottom - targetHeight * 0.14
-          ms.vTailTop = 0
-          ms.vTailBottom = 0
           ms.x = targetX
           ms.width = targetWidth
           ms.jellyPos = 0
@@ -655,7 +607,7 @@ export function SiteNav() {
         }
       }
     },
-    [prefersReducedMotion, renderDesktopBlob, renderMobileBlob, stepDesktopPhysics, stepMobilePhysics]
+    [renderDesktopBlob, renderMobileBlob, stepDesktopPhysics, stepMobilePhysics]
   )
 
   // Determine active section based on current scroll position and section bounds
@@ -722,35 +674,35 @@ export function SiteNav() {
 
   // Trigger slimy indicator transition when activeSection changes
   useEffect(() => {
+    activeSectionRef.current = activeSection
     syncIndicators(activeSection, !indicatorReady)
     if (!indicatorReady) {
       setIndicatorReady(true)
     }
   }, [activeSection, indicatorReady, syncIndicators])
 
-  // Keep indicator aligned on resize / font load / mobile drawer toggle
+  // Keep indicator aligned on window resize
   useEffect(() => {
     if (typeof window === 'undefined') return
 
-    const handleLayoutSync = () => {
+    const handleWindowResize = () => {
       const isAnimating =
         desktopRafRef.current !== null || mobileRafRef.current !== null
-      syncIndicators(activeSection, !isAnimating)
+      syncIndicators(activeSectionRef.current, !isAnimating)
     }
 
-    let resizeObserver: ResizeObserver | null = null
-    if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(handleLayoutSync)
-      if (desktopListRef.current) resizeObserver.observe(desktopListRef.current)
-      if (mobileListRef.current) resizeObserver.observe(mobileListRef.current)
-    }
-
-    window.addEventListener('resize', handleLayoutSync, { passive: true })
+    window.addEventListener('resize', handleWindowResize, { passive: true })
     return () => {
-      if (resizeObserver) resizeObserver.disconnect()
-      window.removeEventListener('resize', handleLayoutSync)
+      window.removeEventListener('resize', handleWindowResize)
     }
-  }, [activeSection, open, syncIndicators])
+  }, [syncIndicators])
+
+  // Sync mobile indicator when mobile menu opens
+  useEffect(() => {
+    if (open) {
+      syncIndicators(activeSectionRef.current, false)
+    }
+  }, [open, syncIndicators])
 
   // Cleanup animation frames on unmount
   useEffect(() => {
@@ -844,7 +796,7 @@ export function SiteNav() {
     e: React.MouseEvent<HTMLAnchorElement>,
     sectionId: string
   ) => {
-    // 1. Immediately highlight the clicked section
+    // 1. Immediately highlight the clicked section and trigger slimy transition
     setActiveSection(sectionId)
 
     // 2. Suppress automatic scroll spy override during smooth scroll animation
@@ -877,24 +829,23 @@ export function SiteNav() {
         <defs>
           <filter
             id="slimy-nav-goo"
-            x="-25%"
-            y="-60%"
-            width="150%"
-            height="220%"
+            x="-50%"
+            y="-100%"
+            width="200%"
+            height="300%"
             colorInterpolationFilters="sRGB"
           >
             <feGaussianBlur
               in="SourceGraphic"
-              stdDeviation="4.2"
+              stdDeviation="4.5"
               result="blur"
             />
             <feColorMatrix
               in="blur"
               mode="matrix"
-              values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8"
+              values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"
               result="goo"
             />
-            <feBlend in="SourceGraphic" in2="goo" />
           </filter>
         </defs>
       </svg>
@@ -918,7 +869,7 @@ export function SiteNav() {
           ref={desktopListRef}
           className="relative hidden items-center gap-1 md:flex"
         >
-          {/* Animated Slimy Liquid Pill Indicator */}
+          {/* Animated 3-Part Slimy Liquid Pill Indicator (Head + Bridge + Tail) */}
           <li
             aria-hidden="true"
             className={cn(
@@ -927,10 +878,10 @@ export function SiteNav() {
             )}
           >
             <div className="nav-slimy-goo-layer absolute inset-0 overflow-visible">
-              <div ref={desktopTrailBlobRef} className="nav-slimy-blob" />
-              <div ref={desktopMainBlobRef} className="nav-slimy-blob" />
+              <div ref={desktopTailBlobRef} className="nav-slimy-blob" />
+              <div ref={desktopBridgeBlobRef} className="nav-slimy-blob" />
+              <div ref={desktopHeadBlobRef} className="nav-slimy-blob" />
             </div>
-            <div ref={desktopRimBlobRef} className="nav-slimy-rim" />
           </li>
 
           {navLinks.map((link) => {
@@ -1012,10 +963,10 @@ export function SiteNav() {
               )}
             >
               <div className="nav-slimy-goo-layer absolute inset-0 overflow-visible">
-                <div ref={mobileTrailBlobRef} className="nav-slimy-blob" />
-                <div ref={mobileMainBlobRef} className="nav-slimy-blob" />
+                <div ref={mobileTailBlobRef} className="nav-slimy-blob" />
+                <div ref={mobileBridgeBlobRef} className="nav-slimy-blob" />
+                <div ref={mobileHeadBlobRef} className="nav-slimy-blob" />
               </div>
-              <div ref={mobileRimBlobRef} className="nav-slimy-rim" />
             </li>
 
             {navLinks.map((link) => {
