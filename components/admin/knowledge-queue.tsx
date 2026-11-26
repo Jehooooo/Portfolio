@@ -8,7 +8,7 @@ import {
   Trash2,
   Search,
   Filter,
-  Sparkles,
+  Inbox,
   ExternalLink,
   Loader2,
   Copy,
@@ -470,10 +470,10 @@ export function KnowledgeQueue({ onStatusChange }: KnowledgeQueueProps) {
         </div>
       ) : items.length === 0 ? (
         <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border bg-card/40 p-6 text-center">
-          <Sparkles size={28} className="text-muted-foreground/60" />
+          <Inbox size={28} className="text-muted-foreground/60" />
           <p className="font-mono text-sm font-semibold text-foreground">
             {statusFilter === 'pending_review'
-              ? 'Moderation Queue is Empty! 🎉'
+              ? 'Moderation Queue is Empty'
               : 'No knowledge items found'}
           </p>
           <p className="max-w-md text-xs text-muted-foreground">
