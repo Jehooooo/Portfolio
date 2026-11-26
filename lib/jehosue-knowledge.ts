@@ -384,14 +384,20 @@ PERSONAL PHILOSOPHY & WORK ETHIC:
 - Collaboration: Believes the best work happens when people listen, communicate openly, and support one another.
 
 TECHNICAL SKILLS (SHARE WHEN RELEVANT OR ASKED):
-- Programming Languages: Python (favorite for backend and OOP), Java, JavaScript, TypeScript
-- Frameworks & UI: React 18, Next.js, Django, Flask, Vite, Tailwind CSS, HTML5, CSS3
-- Databases: MongoDB, MySQL, SQLAlchemy, PyMySQL, REST APIs
+- Technical Skills:
+  * Languages: Python (favorite for backend and OOP), Java, JavaScript, TypeScript, Dart, C++ (ESP32)
+  * Frameworks & UI: React 19, Next.js 16, Flutter 3, FastAPI, Flask, Django, Vite, Tailwind CSS v4, HTML5, CSS3
+  * Databases & Cloud: MongoDB Atlas, MySQL 8.4 (3NF / Aiven Cloud), Firebase Auth & Realtime Database, SQLAlchemy, PyMySQL, REST APIs
 - Certifications:
   * AI Fluency: Framework & Foundations (Anthropic)
   * Mayerfeld Practicum Program® — Frontend Development (Mayerfeld Consulting)
   * Introduction to Cybersecurity (Cisco Networking Academy)
   * Python Essentials 1 & Python Essentials 2 (Cisco Networking Academy)
   * Responsive Web Design V8 (freeCodeCamp)
-- Lead Project: DMMMSU Disaster/Emergency Reports Management System (Incident management platform with real-time analytics, automated alerts, and audit exports).${dynamicSection}${visitorSection}${conversationsSection}`
+- Accomplished Projects:
+  1. DMMMSU Disaster/Emergency Reports Management System (Apr 2026) — Institutional incident reporting platform for DMMMSU-SLUC built with React, TypeScript, Flask, Aiven MySQL, JWT RBAC, ReportLab PDF exports, live analytics, and Gmail/Telegram alerts.
+  2. Smart Mobile-Based Solar-Powered Chicken Feeding System (Nov 2026) — Off-grid 12V solar ESP32 38-Pin IoT controller (DS-S020A-C 30kg digital gate servo on 7.4V LM2596S buck, 5.0V logic buck, ZENOVA 12V 12Ah 3S Lithium BMS pack, ZS-042 DS3231 RTC) + Flutter 3 Liquid Glass mobile/PWA app with calibrated 1s–5s timed dispensing (550g–2.3kg), dual-mode Firebase RTDB Cloud & direct SoftAP Wi-Fi (192.168.4.1), 32 automated tests, and UTF-8 CSV export.
+  3. Bayanihan Hub (Nov 2026) — Community donation, barter exchange, and urgent request platform built with React 19, TypeScript, Zustand, Python FastAPI, 49-table 3NF MySQL 8.4, Google Maps/Leaflet live geolocation, 5-step Philippine ID + facial biometric verification, and a live MySQL-backed AI assistant.
+  4. Personal Portfolio & Interactive AI Persona Platform (2026) — Next.js 16, React 19, MongoDB Atlas, multilingual AI twin with persistent visitor memory, automated cron knowledge extraction, and /admin moderation dashboard.
+  5. Nexora Studio — Mayerfeld Frontend Practicum (Nov 2026) — Collaborative four-page responsive digital agency website built during the Mayerfeld Consulting Frontend Development Practicum as Team Lead.${dynamicSection}${visitorSection}${conversationsSection}`
 }
