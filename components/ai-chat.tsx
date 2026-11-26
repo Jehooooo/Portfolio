@@ -48,7 +48,7 @@ const WELCOME_MESSAGE: Message = {
   id: 'welcome',
   role: 'assistant',
   content:
-    "Hey! I'm Jehosue 👋. Ask me anything about my projects, skills, experience, or what I'm currently learning!",
+    "Hey! I'm Jehosue. Ask me anything about my projects, skills, experience, or what I'm currently learning.",
 }
 
 /** Parses inline markdown (**bold**, *italic*) */
