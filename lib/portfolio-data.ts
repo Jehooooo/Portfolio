@@ -675,7 +675,8 @@ export type TimelineItem = {
   period: string
   organization: string
   category: TimelineCategory
-  description: string
+  description?: string
+  highlights?: string[]
 }
 
 export const timelineItems: TimelineItem[] = [
@@ -685,8 +686,11 @@ export const timelineItems: TimelineItem[] = [
     period: '2024 - 2028 (expected)',
     organization: 'Don Mariano Marcos Memorial State University - South La Union Campus',
     category: 'Education',
-    description:
-      "Throughout my academic journey, I have consistently taken on leadership roles in software development projects. During my first year, I served as the project leader for two teams, managing the development of programming projects for nearly half of our section. In my second year, I collaborated directly with clients to develop software solutions while leading a team of 13 members. In my third year, I led the development of three software projects in collaboration with our municipality, delivering solutions that supported both community initiatives and academic requirements.",
+    highlights: [
+      '1st Year: Led two programming teams, managing projects for nearly half of the section.',
+      '2nd Year: Collaborated directly with clients while leading a 13-member software team.',
+      '3rd Year: Led three software projects with the municipality for community and academic initiatives.',
+    ],
   },
   {
     id: '3',
@@ -694,8 +698,11 @@ export const timelineItems: TimelineItem[] = [
     period: '2022 - 2023',
     organization: 'Self-employed',
     category: 'Experience',
-    description:
-      "Produced 20+ short-form and promotional videos for 10+ clients, managing projects end-to-end: editing, color grading, motion graphics, and sound design using Adobe Premiere Pro and After Effects. Collaborated with clients to define creative briefs and deliver polished drafts within 48-72 hours; iterated based on feedback to achieve a high client approval rate. Optimized videos for social platforms (YouTube, Facebook, Instagram) by improving pacing, captions, and thumbnails, boosting view-through and engagement metrics. Organized assets, maintained version control, and encoded final deliverables to meet platform specifications and branding guidelines.",
+    highlights: [
+      'Produced 20+ short-form and promotional videos for 10+ clients.',
+      'Handled editing, color grading, motion graphics, and sound design in Premiere Pro & After Effects.',
+      'Delivered drafts in 48–72 hours, optimized for YouTube, Facebook, and Instagram engagement.',
+    ],
   },
   {
     id: '6',
@@ -704,7 +711,7 @@ export const timelineItems: TimelineItem[] = [
     organization: 'The Beginning',
     category: 'Milestone',
     description:
-      'Wrote my first line of code using python.',
+      'Wrote my first line of code using Python.',
   },
 ]
 
@@ -820,6 +827,5 @@ export const navLinks = [
   { label: 'About', href: '#about' },
   { label: 'Projects', href: '#projects' },
   { label: 'Skills', href: '#skills' },
-  { label: 'Experience', href: '#experience' },
   { label: 'Contact', href: '#contact' },
 ]
