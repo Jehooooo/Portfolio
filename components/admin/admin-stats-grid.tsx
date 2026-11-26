@@ -2,7 +2,6 @@
 
 import {
   MessageSquare,
-  Sparkles,
   Clock,
   Database,
   CheckCircle2,
