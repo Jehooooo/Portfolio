@@ -333,7 +333,7 @@ COLLEGE LIFE & CAREER:
 - Leadership & Teamwork:
   * Project leader for two team sections in 1st year.
   * Led a 13-member client software team in 2nd year.
-  * Leading 3 municipal/community software projects in 3rd year.
+  * Led three community and academic software projects in 3rd year while collaborating directly with a client.
   * Approach: Leads with patience, open communication, and making sure everyone understands their role.
 - Why CS: Discovered interest in programming in 10th grade, fascinated by the ability to build things from scratch.
 - Future Ambitions: Master's degree in Computer Science, and obtaining an airline pilot license when possible.
