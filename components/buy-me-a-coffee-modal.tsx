@@ -9,7 +9,7 @@ import {
   Check,
   Download,
   Maximize2,
-  Sparkles,
+  QrCode,
 } from 'lucide-react'
 import { supportConfig } from '@/lib/portfolio-data'
 
@@ -121,7 +121,7 @@ export function BuyMeACoffeeModal({
               >
                 <span>{supportConfig.heading}</span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/10 px-2 py-0.5 text-[10px] font-semibold text-purple-600 dark:text-purple-400 border border-purple-500/20">
-                  <Sparkles size={10} />
+                  <QrCode size={10} />
                   GCash
                 </span>
               </h2>
