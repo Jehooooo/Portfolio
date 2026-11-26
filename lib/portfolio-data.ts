@@ -322,7 +322,7 @@ export const projects: Project[] = [
     description:
       'Automated solar-powered poultry feeding platform pairing an ESP32 controller, DS-S020A-C 30kg digital gate servo, DS3231 offline RTC scheduling, dual-mode Cloud/SoftAP connectivity, and a Liquid Glass Flutter app.',
     overview:
-      'Engineered to eliminate inconsistent feeding schedules, feed wastage, and power-outage disruptions for rural poultry farms. The machine pairs an off-grid 12V solar-powered ESP32 38-Pin controller (driven by a ZENOVA 12V 12Ah 3S Lithium BMS pack and dual LM2596S buck rails at 7.4V for the DS-S020A-C 30kg digital servo gate and 5.0V for logic, plus a ZS-042 DS3231 RTC on GPIO 25/26) with a cross-platform Flutter Android/iOS/PWA app. It dispenses feed through calibrated 1s–5s timed gate durations (bench-tested 550g–2.3kg ranges), switches seamlessly between Firebase Realtime Database and a zero-internet ESP32 SoftAP local REST network (192.168.4.1), and exports feeding logs to UTF-8 CSV for Chapter IV analysis.',
+      'Engineered to eliminate inconsistent feeding schedules, feed wastage, and power-outage disruptions for rural poultry farms. The machine pairs an off-grid 12V solar-powered ESP32 38-Pin controller (driven by a ZENOVA 12V 12Ah 3S Lithium BMS pack and dual LM2596S buck rails at 7.4V for the DS-S020A-C 30kg digital servo gate and 5.0V for logic, plus a ZS-042 DS3231 RTC on GPIO 25/26) with a cross-platform Flutter Android/iOS/PWA app. It dispenses feed through calibrated 1s-5s timed gate durations (bench-tested 550g-2.3kg ranges), switches directly between Firebase Realtime Database and a zero-internet ESP32 SoftAP local REST network (192.168.4.1), and exports feeding logs to UTF-8 CSV for Chapter IV analysis.',
     year: 'Nov 2026',
     image: '/images/projects/feeder-cover.webp',
     video: '/videos/smart-chicken-feeder-demo.mp4',
@@ -366,7 +366,7 @@ export const projects: Project[] = [
       'DS3231 RTC',
     ],
     detailedTech: [
-      { category: 'Mobile & PWA', tech: 'Flutter 3.x (Dart) — Android & Web PWA' },
+      { category: 'Mobile & PWA', tech: 'Flutter 3.x (Dart) | Android & Web PWA' },
       { category: 'Embedded MCU', tech: 'ESP32 Dual-Core 38-Pin (C++ / PlatformIO / Arduino)' },
       { category: 'Cloud Sync', tech: 'Firebase Auth + Firebase RTDB (asia-southeast1)' },
       { category: 'Off-Grid Transport', tech: 'ESP32 SoftAP (SmartFeeder-AP @ 192.168.4.1:80)' },
@@ -393,7 +393,7 @@ export const projects: Project[] = [
       {
         layer: 'Dual-Mode Hybrid Transport',
         items: [
-          'Strategy-pattern HardwareAdapter switching seamlessly between Firebase RTDB Cloud and Direct SoftAP HTTP',
+          'Strategy-pattern HardwareAdapter switching directly between Firebase RTDB Cloud and Direct SoftAP HTTP',
           'Simultaneous WIFI_AP_STA mode broadcasting SmartFeeder-AP (192.168.4.1:80) with wireless 2.4 GHz Wi-Fi provisioning',
           'Pre-actuation queue deletion + NVS lastCmdId & lastSchSlot deduplication preventing duplicate feeds on reboot',
         ],
@@ -687,9 +687,9 @@ export const timelineItems: TimelineItem[] = [
     organization: 'Don Mariano Marcos Memorial State University - South La Union Campus',
     category: 'Education',
     highlights: [
-      '1st Year: Led two programming teams, managing projects for nearly half of the section.',
-      '2nd Year: Collaborated directly with clients while leading a 13-member software team.',
-      '3rd Year: Led three software projects with the municipality for community and academic initiatives.',
+      '1st Year: Led two programming teams.',
+      '2nd Year: Collaborated directly with a client while leading a 13-member software team.',
+      '3rd Year: Led three community and academic software projects while collaborating directly with a client.',
     ],
   },
   {
@@ -701,12 +701,12 @@ export const timelineItems: TimelineItem[] = [
     highlights: [
       'Produced 20+ short-form and promotional videos for 10+ clients.',
       'Handled editing, color grading, motion graphics, and sound design in Premiere Pro & After Effects.',
-      'Delivered drafts in 48–72 hours, optimized for YouTube, Facebook, and Instagram engagement.',
+      'Delivered drafts in 48-72 hours, optimized for YouTube, Facebook, and Instagram engagement.',
     ],
   },
   {
     id: '6',
-    title: 'Hello World! 👋',
+    title: 'Hello World!',
     period: '2022',
     organization: 'The Beginning',
     category: 'Milestone',
@@ -719,28 +719,28 @@ export const experience = [
   {
     title: 'Video Editor',
     company: 'Self Employed',
-    period: 'Jul 2022 — Mar 2023',
+    period: 'Jul 2022 - Mar 2023',
     points: [
       'Produced 20+ short-form and promotional videos.',
       'Worked with 10+ clients.',
       'Managed projects from editing through final delivery.',
       'Worked with Adobe Premiere Pro and After Effects.',
       'Collaborated with clients and incorporated feedback.',
-      'Delivered projects within 48–72 hours.',
+      'Delivered projects within 48-72 hours.',
     ],
   },
 ]
 
 export const leadership = [
   {
-    title: 'First Year — Project Leader',
+    title: 'First Year - Project Leader',
     points: [
       'Acted as project leader for two groups.',
       "Handled approximately half of the section's programming projects.",
     ],
   },
   {
-    title: 'Second Year — Team Lead',
+    title: 'Second Year - Team Lead',
     points: [
       'Collaborated with clients on software solutions.',
       'Led a team of 13 members.',
@@ -805,7 +805,7 @@ export const certifications: Certificate[] = [
   },
   {
     id: 'mayerfeld-frontend-practicum',
-    title: 'Mayerfeld Practicum Program® — Frontend Development',
+    title: 'Mayerfeld Practicum Program® - Frontend Development',
     issuer: 'Mayerfeld Consulting',
     fileUrl: '/documents/Mayerfeld_Practicum_Frontend_Development.pdf',
     fileType: 'pdf',
