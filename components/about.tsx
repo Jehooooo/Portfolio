@@ -1,9 +1,16 @@
 'use client'
 
 import { useState } from 'react'
+import { Briefcase, GraduationCap, Terminal } from 'lucide-react'
 import { Reveal } from '@/components/reveal'
 import { timelineItems, type TimelineCategory } from '@/lib/portfolio-data'
 import { cn } from '@/lib/utils'
+
+const categoryIcon: Record<TimelineCategory, typeof Terminal> = {
+  Education: GraduationCap,
+  Experience: Briefcase,
+  Milestone: Terminal,
+}
 
 export function About() {
   const [activeFilter, setActiveFilter] = useState<'All' | TimelineCategory>('All')
@@ -95,8 +102,12 @@ export function About() {
 
               {/* Title & Year */}
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <h3 className="text-base font-bold text-foreground sm:text-lg transition-all duration-300 group-hover:text-foreground group-hover:drop-shadow-[0_0_8px_rgba(60,45,30,0.35)] dark:group-hover:text-white dark:group-hover:drop-shadow-[0_0_12px_rgba(255,255,255,0.7)]">
-                  {item.title}
+                <h3 className="inline-flex items-center gap-2 text-base font-bold text-foreground sm:text-lg transition-all duration-300 group-hover:text-foreground group-hover:drop-shadow-[0_0_8px_rgba(60,45,30,0.35)] dark:group-hover:text-white dark:group-hover:drop-shadow-[0_0_12px_rgba(255,255,255,0.7)]">
+                  {(() => {
+                    const Icon = categoryIcon[item.category]
+                    return <Icon size={16} className="shrink-0 text-muted-foreground group-hover:text-foreground transition-colors" aria-hidden="true" />
+                  })()}
+                  <span>{item.title}</span>
                 </h3>
                 <span className="font-mono text-xs text-muted-foreground sm:text-sm transition-colors duration-300 group-hover:text-foreground/70">
                   {item.period}
