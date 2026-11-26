@@ -19,7 +19,7 @@ export function Experience() {
                 <div>
                   <h3 className="text-lg font-medium text-foreground">
                     {job.title}
-                    <span className="text-muted-foreground"> — {job.company}</span>
+                    <span className="text-muted-foreground"> - {job.company}</span>
                   </h3>
                 </div>
                 <span className="font-mono text-xs text-muted-foreground">
