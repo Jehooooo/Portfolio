@@ -19,6 +19,24 @@ type Message = {
   content: string
 }
 
+const PROJECT_PILL_MATCHERS = [
+  {
+    id: 'dmmmsu-disaster-system',
+    label: 'View DMMMSU System',
+    pattern: /(dmmmsu|disaster|emergency reports|incident)/i,
+  },
+  {
+    id: 'smart-chicken-feeder',
+    label: 'View Smart Feeder IoT',
+    pattern: /(chicken feeder|poultry|automatic dispensing|esp32|ds-s020|ds3231|solar-powered)/i,
+  },
+  {
+    id: 'bayanihan-hub',
+    label: 'View Bayanihan Hub',
+    pattern: /(bayanihan|donation|barter|biometric)/i,
+  },
+] as const
+
 const STARTER_PROMPTS = [
   'Tell me about yourself',
   'What are your skills?',
@@ -478,27 +496,30 @@ export function AiChat() {
                       {/* Interactive Actions & Copy for Assistant Messages */}
                       {message.role === 'assistant' && (
                         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-border/40 pt-2 text-[11px] text-muted-foreground">
-                          {/* Project Jump Pill */}
-                          {/(dmmmsu|disaster|emergency reports|incident)/i.test(
-                            message.content,
-                          ) && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                window.dispatchEvent(
-                                  new CustomEvent('open-project', {
-                                    detail: { id: 'dmmmsu-disaster-system' },
-                                  }),
-                                )
-                              }}
-                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-medium text-emerald-600 transition-colors hover:bg-emerald-500/20 dark:text-emerald-400"
-                              title="Open DMMMSU Project Modal"
-                            >
-                              <FolderKanban size={12} />
-                              <span>View DMMMSU Project</span>
-                              <ArrowUpRight size={11} />
-                            </button>
-                          )}
+                          {/* Project Jump Pills */}
+                          {PROJECT_PILL_MATCHERS.filter((matcher) =>
+                            matcher.pattern.test(message.content),
+                          )
+                            .slice(0, 3)
+                            .map((matcher) => (
+                              <button
+                                key={matcher.id}
+                                type="button"
+                                onClick={() => {
+                                  window.dispatchEvent(
+                                    new CustomEvent('open-project', {
+                                      detail: { id: matcher.id },
+                                    }),
+                                  )
+                                }}
+                                className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-medium text-emerald-600 transition-colors hover:bg-emerald-500/20 dark:text-emerald-400"
+                                title={`Open ${matcher.label} Modal`}
+                              >
+                                <FolderKanban size={12} />
+                                <span>{matcher.label}</span>
+                                <ArrowUpRight size={11} />
+                              </button>
+                            ))}
 
                           {/* 1-Click Copy Button */}
                           <button
