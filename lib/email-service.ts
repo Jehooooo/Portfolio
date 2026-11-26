@@ -39,7 +39,7 @@ export async function dispatchContactEmail(data: {
       const htmlContent = `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff; color: #1a202c;">
           <div style="border-bottom: 2px solid #6366f1; padding-bottom: 16px; margin-bottom: 20px;">
-            <h2 style="margin: 0; color: #1a202c; font-size: 20px; font-weight: 700;">📬 New Message from Portfolio Contact Form</h2>
+            <h2 style="margin: 0; color: #1a202c; font-size: 20px; font-weight: 700;">New Message from Portfolio Contact Form</h2>
             <p style="margin: 4px 0 0; color: #718096; font-size: 13px;">Received on ${new Date().toLocaleString('en-US', { timeZone: 'Asia/Manila' })} (PHT)</p>
           </div>
 
