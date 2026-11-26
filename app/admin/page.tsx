@@ -6,7 +6,7 @@ import {
   Lock,
   Eye,
   EyeOff,
-  Sparkles,
+  Layers,
   MessageSquare,
   FileText,
   Loader2,
@@ -322,7 +322,7 @@ export default function AdminPage() {
                   : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
-              <Sparkles size={14} />
+              <Layers size={14} />
               <span>Knowledge Moderation</span>
               {stats?.metrics.pendingFactsCount ? (
                 <span className="rounded-full bg-amber-500/20 px-2 py-0.2 text-[10px] text-amber-500 font-bold">
