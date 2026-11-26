@@ -672,3 +672,65 @@
     opacity: 0;
   }
 }
+
+/* ── Native Project Case Study <dialog> & Scroll-Snap Media Carousel ── */
+dialog.project-modal-dialog {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  max-width: min(64rem, calc(100vw - 1.5rem));
+  max-height: 90dvh;
+  width: 100%;
+  margin: auto;
+  overflow: visible;
+}
+
+dialog.project-modal-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.project-modal-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.project-modal-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.project-carousel-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  touch-action: manipulation;
+  scrollbar-width: none;
+}
+
+.project-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+.project-carousel-track > * {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .project-carousel-track {
+    scroll-behavior: smooth;
+  }
+}
+
+.project-filter-bar {
+  scrollbar-width: none;
+}
+
+.project-filter-bar::-webkit-scrollbar {
+  display: none;
+}
