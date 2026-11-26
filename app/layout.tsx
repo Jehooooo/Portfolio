@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     template: '%s | Jehosue Biscarra',
   },
   description:
-    'Portfolio & interactive AI persona of Jehosue (Jeho) Biscarra — Full Stack Web Developer and AI Systems Developer specializing in full-stack web applications, AI systems, and modern cloud architecture.',
+    'Portfolio of Jehosue (Jeho) Biscarra, Full Stack Web Developer and AI Systems Developer building full-stack web applications, IoT systems, and modern cloud architecture.',
   keywords: [
     'Jehosue Biscarra',
     'Jeho Biscarra',
@@ -59,7 +59,7 @@ export const metadata: Metadata = {
     siteName: 'Jehosue Biscarra Portfolio',
     title: 'Full Stack Web Developer and AI Systems Developer',
     description:
-      'Portfolio & interactive AI persona of Jehosue (Jeho) Biscarra — Full Stack Web Developer and AI Systems Developer specializing in full-stack web applications, AI systems, and modern cloud architecture.',
+      'Portfolio of Jehosue (Jeho) Biscarra, Full Stack Web Developer and AI Systems Developer building full-stack web applications, IoT systems, and modern cloud architecture.',
     images: [
       {
         url: '/og-image.png',
@@ -73,7 +73,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Full Stack Web Developer and AI Systems Developer',
     description:
-      'Portfolio & interactive AI persona of Jehosue (Jeho) Biscarra — Full Stack Web Developer and AI Systems Developer specializing in full-stack web applications, AI systems, and modern cloud architecture.',
+      'Portfolio of Jehosue (Jeho) Biscarra, Full Stack Web Developer and AI Systems Developer building full-stack web applications, IoT systems, and modern cloud architecture.',
     images: ['/og-image.png'],
     creator: '@jehooooo',
   },
