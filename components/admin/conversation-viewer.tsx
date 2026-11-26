@@ -17,7 +17,6 @@ import {
   Filter,
   Play,
   RefreshCw,
-  Sparkles,
 } from 'lucide-react'
 
 export interface ConversationItem {
@@ -301,7 +300,7 @@ export function ConversationViewer() {
             {processingBatch ? (
               <Loader2 size={12} className="animate-spin text-foreground" />
             ) : (
-              <Sparkles size={12} className="text-amber-500" />
+              <Play size={12} className="text-amber-500" />
             )}
             <span>{processingBatch ? 'Processing...' : 'Process Pending'}</span>
           </button>
