@@ -114,10 +114,24 @@ export function About() {
                 </span>
               </div>
 
-              {/* Description */}
-              <p className="mt-3 text-xs leading-relaxed text-muted-foreground/80 sm:text-sm transition-colors duration-300 group-hover:text-foreground/90/95">
-                {item.description}
-              </p>
+              {/* Highlights or Short Description */}
+              {item.highlights && item.highlights.length > 0 ? (
+                <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-muted-foreground/85 sm:text-sm transition-colors duration-300 group-hover:text-foreground/90">
+                  {item.highlights.map((point) => (
+                    <li key={point} className="flex items-start gap-2.5">
+                      <span
+                        className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-foreground/45"
+                        aria-hidden="true"
+                      />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : item.description ? (
+                <p className="mt-3 text-xs leading-relaxed text-muted-foreground/80 sm:text-sm transition-colors duration-300 group-hover:text-foreground/90">
+                  {item.description}
+                </p>
+              ) : null}
             </div>
           </Reveal>
         ))}
