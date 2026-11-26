@@ -5,7 +5,7 @@ import Image from 'next/image'
 import {
   X,
   Layers,
-  Sparkles,
+  ListChecks,
   Shield,
   FileText,
   Workflow,
@@ -360,7 +360,7 @@ export function ProjectModal({
 
                     {mediaTab === 'gallery' && screenshots[activeSlide]?.tag && (
                       <span className="font-mono text-[11px] text-muted-foreground">
-                        {activeSlide + 1} / {screenshots.length} —{' '}
+                        {activeSlide + 1} / {screenshots.length} &middot;{' '}
                         <span className="font-semibold text-foreground">
                           {screenshots[activeSlide].tag}
                         </span>
@@ -736,7 +736,7 @@ export function ProjectModal({
             {project.features && project.features.length > 0 && (
               <div className="mb-8">
                 <h2 className="mb-4 flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-foreground/80">
-                  <Sparkles size={16} /> {nextNum()}. Key Functional Features &amp; Automation
+                  <ListChecks size={16} /> {nextNum()}. Key Functional Features &amp; Automation
                 </h2>
                 <div className="grid gap-3 sm:grid-cols-2">
                   {project.features.map((feat: string | FeatureDetail, idx: number) => {
