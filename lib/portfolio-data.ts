@@ -688,7 +688,7 @@ export const timelineItems: TimelineItem[] = [
     category: 'Education',
     highlights: [
       '1st Year: Led two programming teams.',
-      '2nd Year: Collaborated directly with a client while leading a 13-member software team.',
+      '2nd Year: Collaborated directly with a client while leading academic software projects.',
       '3rd Year: Led three community and academic software projects while collaborating directly with a client.',
     ],
   },
