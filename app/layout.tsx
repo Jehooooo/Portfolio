@@ -18,16 +18,15 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://jehooooo.vercel.app
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'Jehosue (Jeho) Biscarra | Full Stack Web Developer and AI Systems Developer',
+    default: 'Jehosue (Jeho) Biscarra | Full Stack Web Developer',
     template: '%s | Jehosue Biscarra',
   },
   description:
-    'Portfolio of Jehosue (Jeho) Biscarra, Full Stack Web Developer and AI Systems Developer building full-stack web applications, IoT systems, and modern cloud architecture.',
+    'Portfolio of Jehosue (Jeho) Biscarra, Full Stack Web Developer building full-stack web applications, IoT systems, and modern cloud architecture.',
   keywords: [
     'Jehosue Biscarra',
     'Jeho Biscarra',
     'Full Stack Web Developer',
-    'AI Systems Developer',
     'Software Engineer',
     'Full Stack Developer',
     'AI Engineer',
@@ -57,23 +56,23 @@ export const metadata: Metadata = {
     locale: 'en_US',
     url: siteUrl,
     siteName: 'Jehosue Biscarra Portfolio',
-    title: 'Full Stack Web Developer and AI Systems Developer',
+    title: 'Full Stack Web Developer',
     description:
-      'Portfolio of Jehosue (Jeho) Biscarra, Full Stack Web Developer and AI Systems Developer building full-stack web applications, IoT systems, and modern cloud architecture.',
+      'Portfolio of Jehosue (Jeho) Biscarra, Full Stack Web Developer building full-stack web applications, IoT systems, and modern cloud architecture.',
     images: [
       {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Full Stack Web Developer and AI Systems Developer',
+        alt: 'Full Stack Web Developer',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Full Stack Web Developer and AI Systems Developer',
+    title: 'Full Stack Web Developer',
     description:
-      'Portfolio of Jehosue (Jeho) Biscarra, Full Stack Web Developer and AI Systems Developer building full-stack web applications, IoT systems, and modern cloud architecture.',
+      'Portfolio of Jehosue (Jeho) Biscarra, Full Stack Web Developer building full-stack web applications, IoT systems, and modern cloud architecture.',
     images: ['/og-image.png'],
     creator: '@jehooooo',
   },
