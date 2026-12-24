@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useState, useRef, useCallback } from 'react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { Menu, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { navLinks, profile } from '@/lib/portfolio-data'
@@ -63,6 +65,8 @@ function setBlobRect(
 }
 
 export function SiteNav() {
+  const pathname = usePathname()
+  const isHomePage = pathname === '/'
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
   const [activeSection, setActiveSection] = useState('home')
@@ -622,6 +626,8 @@ export function SiteNav() {
     // Scrolled header background styling
     setScrolled(scrollY > 12)
 
+    if (!isHomePage) return
+
     // 1. Edge Case: Top of page
     if (scrollY < 80) {
       setActiveSection('home')
@@ -670,7 +676,7 @@ export function SiteNav() {
     if (maxVisibleHeight > 0) {
       setActiveSection(mostVisibleSection)
     }
-  }, [])
+  }, [isHomePage])
 
   // Trigger slimy indicator transition when activeSection changes
   useEffect(() => {
@@ -796,6 +802,11 @@ export function SiteNav() {
     e: React.MouseEvent<HTMLAnchorElement>,
     sectionId: string
   ) => {
+    if (!isHomePage) {
+      setOpen(false)
+      return
+    }
+
     // 1. Immediately highlight the clicked section and trigger slimy transition
     setActiveSection(sectionId)
 
@@ -853,17 +864,17 @@ export function SiteNav() {
       <nav
         aria-label="Primary"
         className={cn(
-          'mx-auto flex max-w-6xl items-center justify-between rounded-2xl px-4 py-2.5 sm:py-3 transition-all duration-300 sm:px-5',
+          'mx-auto flex max-w-5xl items-center justify-between rounded-2xl px-4 py-2.5 transition-all duration-300 sm:px-5',
           scrolled ? 'glass-strong shadow-lg shadow-black/20' : 'glass',
         )}
       >
-        <a
-          href="#home"
+        <Link
+          href={isHomePage ? '#home' : '/'}
           onClick={(e) => handleNavClick(e, 'home')}
           className="font-mono text-sm font-semibold tracking-tight text-foreground transition-opacity hover:opacity-80 truncate max-w-[140px] sm:max-w-none"
         >
           {profile.name}
-        </a>
+        </Link>
 
         <ul
           ref={desktopListRef}
@@ -874,7 +885,7 @@ export function SiteNav() {
             aria-hidden="true"
             className={cn(
               'pointer-events-none absolute inset-0 list-none overflow-visible transition-opacity duration-150',
-              indicatorReady ? 'opacity-100' : 'opacity-0'
+              indicatorReady && isHomePage ? 'opacity-100' : 'opacity-0'
             )}
           >
             <div className="nav-slimy-goo-layer absolute inset-0 overflow-visible">
@@ -886,15 +897,15 @@ export function SiteNav() {
 
           {navLinks.map((link) => {
             const sectionId = link.href.slice(1)
-            const isActive = activeSection === sectionId
+            const isActive = isHomePage && activeSection === sectionId
 
             return (
               <li key={link.href}>
-                <a
+                <Link
                   ref={(el) => {
                     desktopLinkRefs.current[sectionId] = el
                   }}
-                  href={link.href}
+                  href={isHomePage ? link.href : `/${link.href}`}
                   aria-current={isActive ? 'page' : undefined}
                   onClick={(e) => handleNavClick(e, sectionId)}
                   className={cn(
@@ -908,7 +919,7 @@ export function SiteNav() {
                   )}
                 >
                   {link.label}
-                </a>
+                </Link>
               </li>
             )
           })}
@@ -916,13 +927,13 @@ export function SiteNav() {
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <a
-            href="#contact"
+          <Link
+            href={isHomePage ? '#contact' : '/#contact'}
             onClick={(e) => handleNavClick(e, 'contact')}
             className="hidden btn-bw-primary rounded-xl px-4 py-2 text-xs font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5 sm:inline-block"
           >
             Let&apos;s Work Together
-          </a>
+          </Link>
           <button
             type="button"
             aria-label={open ? 'Close menu' : 'Open menu'}
@@ -944,7 +955,7 @@ export function SiteNav() {
       >
         <div
           className={cn(
-            'mx-auto mt-2 max-w-6xl origin-top overflow-hidden rounded-2xl transition-all duration-300',
+            'mx-auto mt-2 max-w-5xl origin-top overflow-hidden rounded-2xl transition-all duration-300',
             open
               ? 'glass-strong max-h-[26rem] opacity-100 shadow-lg shadow-black/20'
               : 'max-h-0 opacity-0',
@@ -959,7 +970,7 @@ export function SiteNav() {
               aria-hidden="true"
               className={cn(
                 'pointer-events-none absolute inset-0 list-none overflow-visible transition-opacity duration-150',
-                indicatorReady ? 'opacity-100' : 'opacity-0'
+                indicatorReady && isHomePage ? 'opacity-100' : 'opacity-0'
               )}
             >
               <div className="nav-slimy-goo-layer absolute inset-0 overflow-visible">
@@ -971,15 +982,15 @@ export function SiteNav() {
 
             {navLinks.map((link) => {
               const sectionId = link.href.slice(1)
-              const isActive = activeSection === sectionId
+              const isActive = isHomePage && activeSection === sectionId
 
               return (
                 <li key={link.href}>
-                  <a
+                  <Link
                     ref={(el) => {
                       mobileLinkRefs.current[sectionId] = el
                     }}
-                    href={link.href}
+                    href={isHomePage ? link.href : `/${link.href}`}
                     aria-current={isActive ? 'page' : undefined}
                     onClick={(e) => handleNavClick(e, sectionId)}
                     className={cn(
@@ -993,18 +1004,18 @@ export function SiteNav() {
                     )}
                   >
                     {link.label}
-                  </a>
+                  </Link>
                 </li>
               )
             })}
             <li>
-              <a
-                href="#contact"
+              <Link
+                href={isHomePage ? '#contact' : '/#contact'}
                 onClick={(e) => handleNavClick(e, 'contact')}
                 className="relative z-10 mt-1 block rounded-xl btn-bw-primary px-4 py-3 text-center text-base font-semibold text-white"
               >
                 Let&apos;s Work Together
-              </a>
+              </Link>
             </li>
           </ul>
         </div>
