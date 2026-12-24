@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { ExternalLink, ShieldCheck, X } from 'lucide-react'
-import { Reveal } from '@/components/reveal'
-import { CertIssuerLogo, LaurelSprig } from '@/components/cert-issuer-logos'
+import { Reveal } from '@/components/shared/reveal'
+import { CertIssuerLogo, LaurelSprig } from '@/components/certifications/cert-issuer-logos'
 import {
   certificateCategories,
   certifications,
