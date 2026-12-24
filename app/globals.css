@@ -734,3 +734,174 @@ dialog.project-modal-dialog::backdrop {
 .project-filter-bar::-webkit-scrollbar {
   display: none;
 }
+
+/* ── Collectible Certification Plaques (bryllim.com/certifications aesthetic) ── */
+.cert-page-dots {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+  background-size: 13px 13px;
+  -webkit-mask-image: radial-gradient(ellipse 85% 65% at 50% 45%, transparent 32%, rgba(0, 0, 0, 0.72) 100%);
+  mask-image: radial-gradient(ellipse 85% 65% at 50% 45%, transparent 32%, rgba(0, 0, 0, 0.72) 100%);
+  opacity: 0.45;
+}
+
+:root:not(.dark) .cert-page-dots {
+  background-image: radial-gradient(circle, rgba(28, 24, 21, 0.16) 1px, transparent 1px);
+  opacity: 0.5;
+}
+
+.cert-plaque {
+  position: relative;
+  z-index: 1;
+  /* Establish identity individual transforms so stacking context stays stable on hover/focus */
+  translate: 0 0;
+  rotate: 0deg;
+  scale: 1;
+  background: linear-gradient(180deg, #18181b 0%, #0e0e11 100%);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 10px 26px -14px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 255, 255, 0.05);
+  transition:
+    box-shadow 0.35s ease,
+    border-color 0.25s ease;
+  will-change: translate, rotate, scale;
+}
+
+.cert-plaque::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  pointer-events: none;
+  transition: border-color 0.25s ease;
+}
+
+.cert-plaque:hover,
+.cert-plaque:focus-visible {
+  z-index: 30;
+  border-color: rgba(255, 255, 255, 0.26);
+  box-shadow:
+    0 26px 46px -20px rgba(0, 0, 0, 0.92),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.cert-plaque:hover::before,
+.cert-plaque:focus-visible::before {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+:root:not(.dark) .cert-plaque {
+  background: linear-gradient(180deg, #fffdf9 0%, #f5ebd9 100%);
+  border-color: rgba(60, 45, 30, 0.16);
+  box-shadow:
+    0 8px 22px -14px rgba(28, 24, 21, 0.34),
+    0 1px 0 rgba(28, 24, 21, 0.05);
+}
+
+:root:not(.dark) .cert-plaque::before {
+  border-color: rgba(60, 45, 30, 0.11);
+}
+
+:root:not(.dark) .cert-plaque:hover,
+:root:not(.dark) .cert-plaque:focus-visible {
+  border-color: rgba(28, 24, 21, 0.32);
+  box-shadow:
+    0 26px 46px -22px rgba(28, 24, 21, 0.45),
+    0 1px 0 rgba(28, 24, 21, 0.08);
+}
+
+:root:not(.dark) .cert-plaque:hover::before,
+:root:not(.dark) .cert-plaque:focus-visible::before {
+  border-color: rgba(28, 24, 21, 0.2);
+}
+
+.cert-plaque--straight:hover,
+.cert-plaque--straight:focus-visible {
+  translate: 0 -3px;
+}
+
+.cert-plaque--scattered {
+  translate: 0 var(--cert-ty, 0px);
+  rotate: var(--cert-rot, 0deg);
+  scale: 1;
+}
+
+.cert-plaque--scattered:hover,
+.cert-plaque--scattered:focus-visible {
+  translate: 0 -8px;
+  rotate: 0deg;
+  scale: 1.05;
+}
+
+@supports not (translate: 0px) {
+  .cert-plaque--scattered {
+    transform: rotate(var(--cert-rot, 0deg)) translateY(var(--cert-ty, 0px));
+  }
+
+  .cert-plaque--scattered:hover,
+  .cert-plaque--scattered:focus-visible {
+    transform: rotate(0deg) translateY(-8px) scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cert-plaque--straight {
+    transition:
+      translate 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 0.25s ease,
+      border-color 0.25s ease;
+  }
+
+  .cert-plaque--scattered {
+    transition:
+      translate 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+      rotate 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+      scale 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 0.35s ease,
+      border-color 0.25s ease;
+  }
+
+  @supports not (translate: 0px) {
+    .cert-plaque--scattered {
+      transition:
+        transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+        box-shadow 0.35s ease,
+        border-color 0.25s ease;
+    }
+  }
+}
+
+/* ── Native Certificate Preview <dialog> ── */
+dialog.cert-modal-dialog {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  max-width: min(56rem, calc(100vw - 1.5rem));
+  max-height: 92dvh;
+  width: 100%;
+  margin: auto;
+  overflow: visible;
+}
+
+dialog.cert-modal-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.cert-modal-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.cert-modal-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
