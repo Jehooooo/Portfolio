@@ -1,9 +1,9 @@
 'use client'
 
 import { useState, useEffect, useMemo } from 'react'
-import { ProjectCard } from '@/components/project-card'
-import { ProjectModal, type ProjectModalTab } from '@/components/project-modal'
-import { Reveal } from '@/components/reveal'
+import { ProjectCard } from '@/components/projects/project-card'
+import { ProjectModal, type ProjectModalTab } from '@/components/projects/project-modal'
+import { Reveal } from '@/components/shared/reveal'
 import { projects, type Project, type ProjectCategory } from '@/lib/portfolio-data'
 
 type FilterOption = 'All' | 'Full-Stack Web' | 'IoT & Mobile' | 'AI Systems'
