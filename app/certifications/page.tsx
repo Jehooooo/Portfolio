@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
-import { SiteNav } from '@/components/site-nav'
-import { SiteFooter } from '@/components/site-footer'
-import { AiChat } from '@/components/ai-chat'
-import { BuyMeACoffeeModal } from '@/components/buy-me-a-coffee-modal'
-import { CertificationWall } from '@/components/certification-wall'
-import { Reveal } from '@/components/reveal'
+import { SiteNav } from '@/components/layout/site-nav'
+import { SiteFooter } from '@/components/layout/site-footer'
+import { AiChat } from '@/components/widgets/ai-chat'
+import { BuyMeACoffeeModal } from '@/components/widgets/buy-me-a-coffee-modal'
+import { CertificationWall } from '@/components/certifications/certification-wall'
+import { Reveal } from '@/components/shared/reveal'
 import { certificateCategories, certifications } from '@/lib/portfolio-data'
 
 export const metadata: Metadata = {
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Certifications | Jehosue Biscarra',
     description:
-      'Verified certifications across AI, software engineering, and cybersecurity — each inspectable and verifiable at its source.',
+      'Verified certifications across AI, software engineering, and cybersecurity â€” each inspectable and verifiable at its source.',
   },
 }
 
@@ -52,7 +52,7 @@ export default function CertificationsPage() {
               certifications
             </h1>
             <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-muted-foreground">
-              Credentials across AI, software engineering, and cybersecurity — click any plaque to inspect and verify at its source.
+              Credentials across AI, software engineering, and cybersecurity â€” click any plaque to inspect and verify at its source.
             </p>
           </Reveal>
         </header>
