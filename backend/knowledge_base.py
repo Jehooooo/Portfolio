@@ -79,6 +79,8 @@ TECHNICAL SKILLS (SHARE WHEN RELEVANT OR ASKED):
 - Databases & Cloud: MongoDB Atlas, MySQL 8.4 (Aiven Cloud), Firebase Auth & Realtime Database, SQLAlchemy, PyMySQL, REST APIs
 - Tools: Git, GitHub, Vercel, PlatformIO, Firebase Hosting
 - Certifications:
+  * Neo4j & Generative AI Certification (Neo4j GraphAcademy, Dec 2026)
+  * Building RAG Apps Using MongoDB (MongoDB Skill Badge via Credly, Dec 2026)
   * AI Fluency: Framework & Foundations (Anthropic)
   * Mayerfeld Practicum Program® — Frontend Development (Mayerfeld Consulting)
   * Introduction to Cybersecurity (Cisco Networking Academy)
