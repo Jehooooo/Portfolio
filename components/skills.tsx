@@ -83,7 +83,7 @@ export function Skills() {
   return (
     <section
       id="skills"
-      className="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6 md:py-24"
+      className="mx-auto max-w-5xl scroll-mt-24 px-4 py-6 sm:px-6 sm:py-8"
     >
       <style>{`
         @keyframes marqueeLeftDirect {
@@ -123,22 +123,22 @@ export function Skills() {
       </div>
 
       {/* Two-Row Marquee Stack */}
-      <Reveal delay={100} className="mt-8 space-y-4 overflow-hidden">
+      <Reveal delay={100} className="mt-4 space-y-2.5 overflow-hidden">
         {/* Upper Row (Moving right to left) */}
         <div className="relative w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
-          <div className="marquee-track-left flex flex-nowrap w-max items-center py-2">
+          <div className="marquee-track-left flex flex-nowrap w-max items-center py-1.5">
             {marqueeRow1.map((skill, index) => (
               <div
                 key={`row1-${skill.name}-${index}`}
                 title={skill.name}
-                className="group relative mx-2 flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 hover:scale-110 hover:-translate-y-1 hover:border-foreground/30 hover:shadow-md sm:h-20 sm:w-20"
+                className="group relative mx-1.5 flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-xl border border-border bg-card shadow-sm transition-all duration-300 hover:scale-110 hover:-translate-y-1 hover:border-foreground/30 hover:shadow-md sm:h-16 sm:w-16"
               >
                 <img
                   src={skill.iconUrl}
                   alt={skill.name}
-                  width={36}
-                  height={36}
-                  className={`h-8 w-8 object-contain transition-transform duration-300 group-hover:scale-110 sm:h-10 sm:w-10 ${
+                  width={32}
+                  height={32}
+                  className={`h-7 w-7 object-contain transition-transform duration-300 group-hover:scale-110 sm:h-8 sm:w-8 ${
                     skill.darkInvert ? 'dark:invert' : ''
                   }`}
                   loading="lazy"
@@ -150,19 +150,19 @@ export function Skills() {
 
         {/* Lower Row (Moving left to right) */}
         <div className="relative w-full overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]">
-          <div className="marquee-track-right flex flex-nowrap w-max items-center py-2">
+          <div className="marquee-track-right flex flex-nowrap w-max items-center py-1.5">
             {marqueeRow2.map((skill, index) => (
               <div
                 key={`row2-${skill.name}-${index}`}
                 title={skill.name}
-                className="group relative mx-2 flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 hover:scale-110 hover:-translate-y-1 hover:border-foreground/30 hover:shadow-md sm:h-20 sm:w-20"
+                className="group relative mx-1.5 flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-xl border border-border bg-card shadow-sm transition-all duration-300 hover:scale-110 hover:-translate-y-1 hover:border-foreground/30 hover:shadow-md sm:h-16 sm:w-16"
               >
                 <img
                   src={skill.iconUrl}
                   alt={skill.name}
-                  width={36}
-                  height={36}
-                  className={`h-8 w-8 object-contain transition-transform duration-300 group-hover:scale-110 sm:h-10 sm:w-10 ${
+                  width={32}
+                  height={32}
+                  className={`h-7 w-7 object-contain transition-transform duration-300 group-hover:scale-110 sm:h-8 sm:w-8 ${
                     skill.darkInvert ? 'dark:invert' : ''
                   }`}
                   loading="lazy"
