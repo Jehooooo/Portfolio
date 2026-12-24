@@ -7,7 +7,7 @@ import { Menu, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { navLinks, profile } from '@/lib/portfolio-data'
 import { smoothScrollTo } from '@/lib/smooth-scroll'
-import { ThemeToggle } from '@/components/theme-toggle'
+import { ThemeToggle } from '@/components/layout/theme-toggle'
 
 const SECTION_IDS = navLinks.map((l) => l.href.slice(1))
 
