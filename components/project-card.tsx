@@ -118,7 +118,7 @@ export function ProjectCard({
         className={cn(
           'relative aspect-video w-full overflow-hidden border-border',
           isSpotlight
-            ? 'border-b lg:col-span-7 lg:aspect-auto lg:min-h-[340px] lg:border-b-0 lg:border-r'
+            ? 'border-b lg:col-span-7 lg:aspect-auto lg:min-h-[280px] lg:border-b-0 lg:border-r'
             : 'border-b',
         )}
       >
@@ -156,7 +156,7 @@ export function ProjectCard({
       {/* Card Body */}
       <div
         className={cn(
-          'flex flex-1 flex-col p-5 sm:p-6',
+          'flex flex-1 flex-col p-4 sm:p-5',
           isSpotlight && 'lg:col-span-5 lg:justify-between',
         )}
       >
@@ -234,7 +234,7 @@ export function ProjectCard({
         </div>
 
         {/* Action Footer */}
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-4">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
           <button
             type="button"
             onClick={(e) => {
