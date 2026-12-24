@@ -748,56 +748,71 @@ export const leadership = [
   },
 ]
 
+export type CertificateCategory = 'AI' | 'Engineering' | 'Security'
+
+export type CertificateIssuerKey =
+  | 'neo4j'
+  | 'mongodb'
+  | 'anthropic'
+  | 'mayerfeld'
+  | 'freecodecamp'
+  | 'cisco'
+
 export type Certificate = {
   id: string
   title: string
+  shortTitle?: string
   issuer: string
+  issuerKey: CertificateIssuerKey
+  category: CertificateCategory
+  issuedDate?: string
+  credentialId?: string
+  verifyUrl?: string
   fileUrl: string
   fileType: 'pdf' | 'image'
   description?: string
 }
 
+export const certificateCategories: CertificateCategory[] = [
+  'AI',
+  'Engineering',
+  'Security',
+]
+
 export const certifications: Certificate[] = [
   {
-    id: 'cybersecurity',
-    title: 'Introduction to Cybersecurity',
-    issuer: 'Cisco Networking Academy',
-    fileUrl: '/documents/Introduction_to_Cybersecurity_certificate.pdf',
+    id: 'neo4j-generative-ai',
+    title: 'Neo4j & Generative AI Certification',
+    issuer: 'Neo4j GraphAcademy',
+    issuerKey: 'neo4j',
+    category: 'AI',
+    issuedDate: 'Dec 2026',
+    credentialId: '3fde2fd8-d76a-4576-8187-78ab3f617735',
+    verifyUrl: 'https://graphacademy.neo4j.com/c/3fde2fd8-d76a-4576-8187-78ab3f617735/',
+    fileUrl: '/documents/Neo4j_Generative_AI_Certification.pdf',
     fileType: 'pdf',
     description:
-      'Verified certification in foundational cybersecurity principles, network security, and threat defense strategies.',
+      'Verified GraphAcademy certification covering knowledge graphs, vector indexes, GraphRAG workflows, and Generative AI integration with Neo4j.',
   },
   {
-    id: 'python-1',
-    title: 'Python Essentials 1',
-    issuer: 'Cisco Networking Academy',
-    fileUrl: '/documents/Python_Essentials_1.pdf',
+    id: 'mongodb-rag-apps',
+    title: 'Building RAG Apps Using MongoDB',
+    issuer: 'MongoDB',
+    issuerKey: 'mongodb',
+    category: 'AI',
+    issuedDate: 'Dec 2026',
+    verifyUrl: 'https://www.credly.com/badges/3e1703d7-9c9a-48c4-b3d1-874f8d046afd',
+    fileUrl: '/documents/MongoDB_Building_RAG_Apps.pdf',
     fileType: 'pdf',
     description:
-      'Verified certification covering foundational Python programming concepts, control flow, functions, and data structures.',
-  },
-  {
-    id: 'python-2',
-    title: 'Python Essentials 2',
-    issuer: 'Cisco Networking Academy',
-    fileUrl: '/documents/Python_Essentials_2.pdf',
-    fileType: 'pdf',
-    description:
-      'Advanced Python certification covering Object-Oriented Programming (OOP), modules, packages, and exception handling.',
-  },
-  {
-    id: 'responsive-web-design',
-    title: 'Responsive Web Design V8',
-    issuer: 'freeCodeCamp',
-    fileUrl: '/images/v8certi.png',
-    fileType: 'image',
-    description:
-      'Verified freeCodeCamp certification proving mastery of HTML5, CSS3, responsive layouts, Flexbox, and CSS Grid.',
+      'Verified MongoDB skill credential covering Retrieval-Augmented Generation (RAG) architecture, embeddings, Atlas Vector Search, and AI application pipelines.',
   },
   {
     id: 'ai-fluency-anthropic',
     title: 'AI Fluency: Framework & Foundations',
     issuer: 'Anthropic',
+    issuerKey: 'anthropic',
+    category: 'AI',
     fileUrl: '/documents/AI_Fluency_Framework_and_Foundations.pdf',
     fileType: 'pdf',
     description:
@@ -806,11 +821,66 @@ export const certifications: Certificate[] = [
   {
     id: 'mayerfeld-frontend-practicum',
     title: 'Mayerfeld Practicum Program® - Frontend Development',
+    shortTitle: 'Frontend Development Practicum',
     issuer: 'Mayerfeld Consulting',
+    issuerKey: 'mayerfeld',
+    category: 'Engineering',
+    issuedDate: 'Nov 2026',
+    credentialId: 'cf756f5a-7135-425c-82fb-29b65c9eafc5',
     fileUrl: '/documents/Mayerfeld_Practicum_Frontend_Development.pdf',
     fileType: 'pdf',
     description:
       'Verified practicum certification in Frontend Development recognizing practical engineering execution and modern web interface development.',
+  },
+  {
+    id: 'responsive-web-design',
+    title: 'Responsive Web Design V8',
+    issuer: 'freeCodeCamp',
+    issuerKey: 'freecodecamp',
+    category: 'Engineering',
+    issuedDate: 'Dec 2024',
+    verifyUrl: 'https://freecodecamp.org/certification/jehosue-bayle-biscarra/responsive-web-design',
+    fileUrl: '/images/v8certi.png',
+    fileType: 'image',
+    description:
+      'Verified freeCodeCamp certification proving mastery of HTML5, CSS3, responsive layouts, Flexbox, and CSS Grid.',
+  },
+  {
+    id: 'python-2',
+    title: 'Python Essentials 2',
+    issuer: 'Cisco Networking Academy',
+    issuerKey: 'cisco',
+    category: 'Engineering',
+    issuedDate: 'Feb 2026',
+    fileUrl: '/documents/Python_Essentials_2.pdf',
+    fileType: 'pdf',
+    description:
+      'Advanced Python certification covering Object-Oriented Programming (OOP), modules, packages, and exception handling.',
+  },
+  {
+    id: 'python-1',
+    title: 'Python Essentials 1',
+    issuer: 'Cisco Networking Academy',
+    issuerKey: 'cisco',
+    category: 'Engineering',
+    issuedDate: 'Dec 2025',
+    fileUrl: '/documents/Python_Essentials_1.pdf',
+    fileType: 'pdf',
+    description:
+      'Verified certification covering foundational Python programming concepts, control flow, functions, and data structures.',
+  },
+  {
+    id: 'cybersecurity',
+    title: 'Introduction to Cybersecurity',
+    issuer: 'Cisco Networking Academy',
+    issuerKey: 'cisco',
+    category: 'Security',
+    issuedDate: 'Apr 2024',
+    credentialId: '0cb6af73-c8ef-4642-b5d5-782b6628da09',
+    fileUrl: '/documents/Introduction_to_Cybersecurity_certificate.pdf',
+    fileType: 'pdf',
+    description:
+      'Verified certification in foundational cybersecurity principles, network security, and threat defense strategies.',
   },
 ]
 
