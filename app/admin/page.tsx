@@ -21,7 +21,7 @@ import { AdminStatsGrid } from '@/components/admin/admin-stats-grid'
 import { KnowledgeQueue } from '@/components/admin/knowledge-queue'
 import { ConversationViewer } from '@/components/admin/conversation-viewer'
 import { MessagesViewer } from '@/components/admin/messages-viewer'
-import { ThemeToggle } from '@/components/theme-toggle'
+import { ThemeToggle } from '@/components/layout/theme-toggle'
 
 interface AdminStatsData {
   database: {
