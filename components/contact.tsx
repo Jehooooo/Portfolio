@@ -157,207 +157,235 @@ export function Contact() {
   return (
     <section
       id="contact"
-      className="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6 md:py-24"
+      className="mx-auto max-w-5xl scroll-mt-24 px-4 pt-6 pb-10 sm:px-6 sm:pt-8 sm:pb-12"
     >
       <Reveal>
-        <div className="glass-strong relative overflow-hidden rounded-3xl px-6 py-12 text-center sm:px-12 md:py-16">
-          <h2 className="mx-auto max-w-2xl text-balance text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl text-foreground">
-            Contact Me
-          </h2>
-          <p className="mx-auto mt-4 max-w-xl text-pretty text-sm sm:text-base leading-relaxed text-muted-foreground">
-            I&apos;m open to internships, opportunities, collaborations, and projects where I
-            can continue growing as a developer and contribute to meaningful work.
-          </p>
+        <div className="glass-strong relative overflow-hidden rounded-2xl p-5 sm:rounded-3xl sm:p-7">
+          <div className="grid gap-6 lg:grid-cols-[0.95fr_1.35fr] lg:items-start lg:gap-8">
+            {/* Left column: Intro + direct contact links + resume */}
+            <div className="text-left">
+              <p className="font-mono text-xs uppercase tracking-[0.25em] text-muted-foreground/80">
+                CONTACT
+              </p>
+              <h2 className="mt-1.5 text-balance text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                Contact Me
+              </h2>
+              <p className="mt-2.5 text-pretty text-sm leading-relaxed text-muted-foreground">
+                Open to internships, collaborations, and engineering projects where I can build reliable software and keep growing.
+              </p>
 
-          {/* Quick contact details badges */}
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs sm:text-sm text-muted-foreground">
-            <a
-              href={`mailto:${profile.email}`}
-              className="flex items-center gap-2 rounded-xl border border-border bg-card/60 px-3.5 py-1.5 transition-colors hover:text-foreground hover:border-foreground/30"
-            >
-              <Mail size={16} className="text-foreground/70" />
-              <span>{profile.email}</span>
-            </a>
-            {profile.phone && (
-              <a
-                href={`tel:${profile.phone}`}
-                className="flex items-center gap-2 rounded-xl border border-border bg-card/60 px-3.5 py-1.5 transition-colors hover:text-foreground hover:border-foreground/30"
-              >
-                <Phone size={16} className="text-foreground/70" />
-                <span>{profile.phone}</span>
-              </a>
-            )}
-          </div>
-
-          {/* Contact Form */}
-          <form
-            onSubmit={handleSubmit}
-            className="mx-auto mt-8 max-w-xl text-left space-y-4"
-          >
-            {/* Bot Honeypot - visually hidden, only bots fill this */}
-            <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', top: '-9999px', width: '1px', height: '1px', overflow: 'hidden' }}>
-              <label htmlFor="contact-website">Website</label>
-              <input
-                id="contact-website"
-                name="website"
-                type="text"
-                tabIndex={-1}
-                autoComplete="off"
-                value={honeypot}
-                onChange={(e) => setHoneypot(e.target.value)}
-              />
-            </div>
-
-            {/* Status Alert Banner */}
-            {statusMessage && (
-              <div
-                className={`flex items-start gap-3 rounded-2xl p-4 text-xs sm:text-sm leading-relaxed border transition-all animate-in fade-in zoom-in-95 duration-200 ${statusMessage.type === 'success'
-                  ? 'bg-green-500/10 border-green-500/30 text-green-700 dark:text-green-300'
-                  : 'bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300'
-                  }`}
-              >
-                {statusMessage.type === 'success' ? (
-                  <CheckCircle2 size={18} className="shrink-0 text-green-600 dark:text-green-400 mt-0.5" />
-                ) : (
-                  <AlertCircle size={18} className="shrink-0 text-red-600 dark:text-red-400 mt-0.5" />
+              {/* Direct contact links */}
+              <div className="mt-4 flex flex-col gap-2 text-xs sm:text-sm text-muted-foreground">
+                <a
+                  href={`mailto:${profile.email}`}
+                  className="inline-flex w-fit items-center gap-2 rounded-xl border border-border bg-card/60 px-3 py-1.5 transition-colors hover:border-foreground/30 hover:text-foreground"
+                >
+                  <Mail size={15} className="shrink-0 text-foreground/70" />
+                  <span>{profile.email}</span>
+                </a>
+                {profile.phone && (
+                  <a
+                    href={`tel:${profile.phone}`}
+                    className="inline-flex w-fit items-center gap-2 rounded-xl border border-border bg-card/60 px-3 py-1.5 transition-colors hover:border-foreground/30 hover:text-foreground"
+                  >
+                    <Phone size={15} className="shrink-0 text-foreground/70" />
+                    <span>{profile.phone}</span>
+                  </a>
                 )}
-                <span>{statusMessage.text}</span>
               </div>
-            )}
 
-            {/* Name Input */}
-            <div>
-              <label htmlFor="contact-name" className="block text-xs font-semibold text-foreground/90 uppercase tracking-wider mb-1.5">
-                Name
-              </label>
-              <input
-                id="contact-name"
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Your name"
-                disabled={loading}
-                required
-                className="w-full rounded-xl border border-border bg-card/70 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground"
-              />
-            </div>
-
-            {/* Email Input */}
-            <div>
-              <label htmlFor="contact-email" className="block text-xs font-semibold text-foreground/90 uppercase tracking-wider mb-1.5">
-                Email Address
-              </label>
-              <input
-                id="contact-email"
-                type="email"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value)
-                  if (emailError) setEmailError('')
-                }}
-                onBlur={() => {
-                  if (email) setEmailError(validateEmail(email))
-                }}
-                placeholder="your.email@example.com"
-                disabled={loading}
-                required
-                className={`w-full rounded-xl border bg-card/70 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none transition-colors focus:ring-1 ${emailError
-                  ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
-                  : 'border-border focus:border-foreground focus:ring-foreground'
-                  }`}
-              />
-              {emailError && (
-                <p className="mt-1 text-[11px] text-red-600 dark:text-red-400 flex items-center gap-1">
-                  <AlertCircle size={12} />
-                  <span>{emailError}</span>
-                </p>
+              {profile.resumeUrl && (
+                <div className="mt-4">
+                  <a
+                    href={profile.resumeUrl}
+                    download="Jehosue_Biscarra_Resume.pdf"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-xl border border-border bg-card/60 px-4 py-2 text-xs font-medium text-foreground transition-all duration-200 hover:border-foreground/30 hover:bg-card sm:text-sm"
+                  >
+                    <Download size={15} />
+                    <span>Download Resume</span>
+                  </a>
+                </div>
               )}
             </div>
 
-            {/* Message Textarea */}
-            <div>
-              <label htmlFor="contact-message" className="block text-xs font-semibold text-foreground/90 uppercase tracking-wider mb-1.5">
-                Message
-              </label>
-              <textarea
-                id="contact-message"
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder="For buisness inquiries, write your message here..."
-                rows={4}
-                disabled={loading}
-                required
-                className="w-full resize-y rounded-xl border border-border bg-card/70 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground"
-              />
-            </div>
-
-            {/* Math CAPTCHA */}
-            <div className="rounded-xl border border-border bg-card/50 p-4 space-y-2">
-              <div className="flex items-center gap-2 mb-1">
-                <ShieldCheck size={14} className="text-foreground/60" />
-                <span className="text-xs font-semibold uppercase tracking-wider text-foreground/70">Verify if you&apos;re human</span>
-              </div>
-              <label htmlFor="contact-captcha" className="block text-sm text-muted-foreground">
-                Solve to verify you&apos;re human:&nbsp;
-                <span className="font-bold text-foreground font-mono">{challenge.question} = ?</span>
-              </label>
-              <input
-                id="contact-captcha"
-                type="number"
-                value={captchaInput}
-                onChange={(e) => {
-                  setCaptchaInput(e.target.value)
-                  if (captchaError) setCaptchaError('')
+            {/* Right column: Compact Contact Form */}
+            <form onSubmit={handleSubmit} className="text-left space-y-3">
+              {/* Bot Honeypot - visually hidden, only bots fill this */}
+              <div
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  left: '-9999px',
+                  top: '-9999px',
+                  width: '1px',
+                  height: '1px',
+                  overflow: 'hidden',
                 }}
-                placeholder="Your answer"
-                disabled={loading}
-                className={`w-32 rounded-lg border bg-card/70 px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none transition-colors focus:ring-1 ${captchaError
-                  ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
-                  : 'border-border focus:border-foreground focus:ring-foreground'
+              >
+                <label htmlFor="contact-website">Website</label>
+                <input
+                  id="contact-website"
+                  name="website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                />
+              </div>
+
+              {/* Status Alert Banner */}
+              {statusMessage && (
+                <div
+                  className={`flex items-start gap-2.5 rounded-xl p-3 text-xs leading-relaxed border transition-all animate-in fade-in zoom-in-95 duration-200 sm:text-sm ${
+                    statusMessage.type === 'success'
+                      ? 'bg-green-500/10 border-green-500/30 text-green-700 dark:text-green-300'
+                      : 'bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-300'
                   }`}
-              />
+                >
+                  {statusMessage.type === 'success' ? (
+                    <CheckCircle2 size={16} className="shrink-0 text-green-600 dark:text-green-400 mt-0.5" />
+                  ) : (
+                    <AlertCircle size={16} className="shrink-0 text-red-600 dark:text-red-400 mt-0.5" />
+                  )}
+                  <span>{statusMessage.text}</span>
+                </div>
+              )}
+
+              {/* Name + Email Row */}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="contact-name"
+                    className="block text-[11px] font-semibold text-foreground/90 uppercase tracking-wider mb-1"
+                  >
+                    Name
+                  </label>
+                  <input
+                    id="contact-name"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Your name"
+                    disabled={loading}
+                    required
+                    className="w-full rounded-xl border border-border bg-card/70 px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="contact-email"
+                    className="block text-[11px] font-semibold text-foreground/90 uppercase tracking-wider mb-1"
+                  >
+                    Email Address
+                  </label>
+                  <input
+                    id="contact-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value)
+                      if (emailError) setEmailError('')
+                    }}
+                    onBlur={() => {
+                      if (email) setEmailError(validateEmail(email))
+                    }}
+                    placeholder="your.email@example.com"
+                    disabled={loading}
+                    required
+                    className={`w-full rounded-xl border bg-card/70 px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none transition-colors focus:ring-1 ${
+                      emailError
+                        ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
+                        : 'border-border focus:border-foreground focus:ring-foreground'
+                    }`}
+                  />
+                  {emailError && (
+                    <p className="mt-1 text-[11px] text-red-600 dark:text-red-400 flex items-center gap-1">
+                      <AlertCircle size={12} />
+                      <span>{emailError}</span>
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Message Textarea */}
+              <div>
+                <label
+                  htmlFor="contact-message"
+                  className="block text-[11px] font-semibold text-foreground/90 uppercase tracking-wider mb-1"
+                >
+                  Message
+                </label>
+                <textarea
+                  id="contact-message"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Write your message here..."
+                  rows={3}
+                  disabled={loading}
+                  required
+                  className="w-full resize-y rounded-xl border border-border bg-card/70 px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 outline-none transition-colors focus:border-foreground focus:ring-1 focus:ring-foreground"
+                />
+              </div>
+
+              {/* Inline Math CAPTCHA + Submit Row */}
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card/50 px-3 py-2">
+                  <ShieldCheck size={14} className="shrink-0 text-foreground/60" />
+                  <label htmlFor="contact-captcha" className="text-xs text-muted-foreground whitespace-nowrap">
+                    Verify:{' '}
+                    <span className="font-bold text-foreground font-mono">
+                      {challenge.question} =
+                    </span>
+                  </label>
+                  <input
+                    id="contact-captcha"
+                    type="number"
+                    value={captchaInput}
+                    onChange={(e) => {
+                      setCaptchaInput(e.target.value)
+                      if (captchaError) setCaptchaError('')
+                    }}
+                    placeholder="?"
+                    disabled={loading}
+                    className={`w-16 rounded-lg border bg-card/80 px-2 py-1 text-center text-xs text-foreground placeholder:text-muted-foreground/60 outline-none transition-colors focus:ring-1 ${
+                      captchaError
+                        ? 'border-red-500 focus:border-red-500 focus:ring-red-500'
+                        : 'border-border focus:border-foreground focus:ring-foreground'
+                    }`}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="btn-bw-primary inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5 disabled:opacity-60 disabled:pointer-events-none cursor-pointer"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 size={15} className="animate-spin" />
+                      <span>Sending...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send size={15} />
+                      <span>Send Message</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
               {captchaError && (
                 <p className="text-[11px] text-red-600 dark:text-red-400 flex items-center gap-1">
                   <AlertCircle size={12} />
                   <span>{captchaError}</span>
                 </p>
               )}
-            </div>
-
-            {/* Actions */}
-            <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-              <button
-                type="submit"
-                disabled={loading}
-                className="btn-bw-primary inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-white transition-transform duration-200 hover:-translate-y-0.5 disabled:opacity-60 disabled:pointer-events-none cursor-pointer"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 size={16} className="animate-spin" />
-                    <span>Sending...</span>
-                  </>
-                ) : (
-                  <>
-                    <Send size={16} />
-                    <span>Send Message</span>
-                  </>
-                )}
-              </button>
-
-              {profile.resumeUrl && (
-                <a
-                  href={profile.resumeUrl}
-                  download="Jehosue_Biscarra_Resume.pdf"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card/60 px-5 py-3 text-sm font-medium text-foreground transition-all duration-200 hover:border-foreground/30 hover:bg-card"
-                >
-                  <Download size={16} />
-                  <span>Download Resume</span>
-                </a>
-              )}
-            </div>
-          </form>
+            </form>
+          </div>
         </div>
       </Reveal>
     </section>
