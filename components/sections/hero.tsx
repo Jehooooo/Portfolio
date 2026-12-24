@@ -2,13 +2,13 @@
 
 import Image from 'next/image'
 import { FileText, Mail, Coffee } from 'lucide-react'
-import { GithubIcon, LinkedinIcon, InstagramIcon } from '@/components/brand-icons'
-import { Reveal } from '@/components/reveal'
-import { Typewriter } from '@/components/typewriter'
+import { GithubIcon, LinkedinIcon, InstagramIcon } from '@/components/shared/brand-icons'
+import { Reveal } from '@/components/shared/reveal'
+import { Typewriter } from '@/components/shared/typewriter'
 import { profile } from '@/lib/portfolio-data'
-import { GitHubHeatmap } from '@/components/github-heatmap'
-import { BatSwarm } from '@/components/bat-swarm'
-import { BuyMeACoffeeButton } from '@/components/buy-me-a-coffee-button'
+import { GitHubHeatmap } from '@/components/widgets/github-heatmap'
+import { BatSwarm } from '@/components/widgets/bat-swarm'
+import { BuyMeACoffeeButton } from '@/components/widgets/buy-me-a-coffee-button'
 
 export function Hero() {
   const nameTitles = ["Jeho"]
