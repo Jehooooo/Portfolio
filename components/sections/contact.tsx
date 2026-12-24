@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { Download, Mail, Phone, Send, CheckCircle2, AlertCircle, Loader2, ShieldCheck } from 'lucide-react'
-import { Reveal } from '@/components/reveal'
+import { Reveal } from '@/components/shared/reveal'
 import { profile } from '@/lib/portfolio-data'
 
 const INITIAL_CHALLENGE = { question: '3 + 4', answer: 7 }
