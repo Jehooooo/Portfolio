@@ -39,7 +39,7 @@ export function About() {
   return (
     <section
       id="about"
-      className="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6 md:py-24 relative"
+      className="mx-auto max-w-5xl scroll-mt-24 px-4 py-7 sm:px-6 sm:py-9 relative"
     >
       {/* Header section */}
       <div className="flex items-center justify-between">
@@ -52,7 +52,7 @@ export function About() {
       </div>
 
       {/* Tabs Filter Bar */}
-      <div className="mt-5 flex flex-wrap items-center gap-2 sm:gap-2.5">
+      <div className="mt-3.5 flex flex-wrap items-center gap-2">
         {categories.map((cat) => {
           const isActive = activeFilter === cat.label
           return (
@@ -84,25 +84,25 @@ export function About() {
       </div>
 
       {/* Timeline List */}
-      <div className="relative mt-12 space-y-6 pl-8 sm:pl-10">
+      <div className="relative mt-6 space-y-2.5 pl-7 sm:pl-9">
         {/* Continuous background vertical line */}
         <div className="absolute left-2 top-2 bottom-2 w-px bg-border" />
 
         {filteredItems.map((item, i) => (
           <Reveal key={item.id} delay={i * 60}>
-            <div className="group relative rounded-xl p-4 sm:p-5 transition-all duration-300 hover:bg-card/60 border border-transparent hover:border-border hover:shadow-[0_4px_24px_rgba(60,45,30,0.08)] dark:hover:shadow-[0_4px_24px_rgba(255,255,255,0.06)]">
+            <div className="group relative rounded-xl p-3 sm:p-3.5 transition-all duration-300 hover:bg-card/60 border border-transparent hover:border-border hover:shadow-[0_4px_24px_rgba(60,45,30,0.08)] dark:hover:shadow-[0_4px_24px_rgba(255,255,255,0.06)]">
               {/* Glowing vertical line segment on hover */}
-              <div className="absolute -left-[24px] sm:-left-[32px] top-0 bottom-0 w-[2px] -translate-x-1/2 bg-foreground opacity-0 group-hover:opacity-100 shadow-[0_0_10px_rgba(60,45,30,0.3)] dark:shadow-[0_0_12px_rgba(255,255,255,0.8)] transition-all duration-300" />
+              <div className="absolute -left-[20px] sm:-left-[28px] top-0 bottom-0 w-[2px] -translate-x-1/2 bg-foreground opacity-0 group-hover:opacity-100 shadow-[0_0_10px_rgba(60,45,30,0.3)] dark:shadow-[0_0_12px_rgba(255,255,255,0.8)] transition-all duration-300" />
 
               {/* Glowing node dot on hover */}
               <span
-                className="absolute -left-[24px] sm:-left-[32px] top-6 h-3 w-3 -translate-x-1/2 rounded-full border border-muted-foreground/40 bg-background transition-all duration-300 group-hover:border-foreground group-hover:bg-foreground group-hover:scale-125 group-hover:shadow-[0_0_12px_rgba(60,45,30,0.4)] dark:group-hover:border-white dark:group-hover:bg-white dark:group-hover:shadow-[0_0_14px_rgba(255,255,255,0.9)]"
+                className="absolute -left-[20px] sm:-left-[28px] top-4 h-2.5 w-2.5 -translate-x-1/2 rounded-full border border-muted-foreground/40 bg-background transition-all duration-300 group-hover:border-foreground group-hover:bg-foreground group-hover:scale-125 group-hover:shadow-[0_0_12px_rgba(60,45,30,0.4)] dark:group-hover:border-white dark:group-hover:bg-white dark:group-hover:shadow-[0_0_14px_rgba(255,255,255,0.9)]"
                 aria-hidden="true"
               />
 
               {/* Title & Year */}
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <h3 className="inline-flex items-center gap-2 text-base font-bold text-foreground sm:text-lg transition-all duration-300 group-hover:text-foreground group-hover:drop-shadow-[0_0_8px_rgba(60,45,30,0.35)] dark:group-hover:text-white dark:group-hover:drop-shadow-[0_0_12px_rgba(255,255,255,0.7)]">
+                <h3 className="inline-flex items-center gap-2 text-sm font-bold text-foreground sm:text-base transition-all duration-300 group-hover:text-foreground group-hover:drop-shadow-[0_0_8px_rgba(60,45,30,0.35)] dark:group-hover:text-white dark:group-hover:drop-shadow-[0_0_12px_rgba(255,255,255,0.7)]">
                   {(() => {
                     const Icon = categoryIcon[item.category]
                     return <Icon size={16} className="shrink-0 text-muted-foreground group-hover:text-foreground transition-colors" aria-hidden="true" />
@@ -127,11 +127,11 @@ export function About() {
 
               {/* Highlights or Short Description */}
               {item.highlights && item.highlights.length > 0 ? (
-                <ul className="mt-3 space-y-1.5 text-xs leading-relaxed text-muted-foreground/85 sm:text-sm transition-colors duration-300 group-hover:text-foreground/90">
+                <ul className="mt-2 space-y-1 text-xs leading-relaxed text-muted-foreground/85 sm:text-sm transition-colors duration-300 group-hover:text-foreground/90">
                   {item.highlights.map((point) => (
-                    <li key={point} className="flex items-start gap-2.5">
+                    <li key={point} className="flex items-start gap-2">
                       <span
-                        className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-foreground/45"
+                        className="mt-2 h-1 w-1 shrink-0 rounded-full bg-foreground/45"
                         aria-hidden="true"
                       />
                       <span>{point}</span>
@@ -139,7 +139,7 @@ export function About() {
                   ))}
                 </ul>
               ) : item.description ? (
-                <p className="mt-3 text-xs leading-relaxed text-muted-foreground/80 sm:text-sm transition-colors duration-300 group-hover:text-foreground/90">
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground/80 sm:text-sm transition-colors duration-300 group-hover:text-foreground/90">
                   {item.description}
                 </p>
               ) : null}
