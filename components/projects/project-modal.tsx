@@ -17,7 +17,7 @@ import {
   Film,
   Images,
 } from 'lucide-react'
-import { GithubIcon } from '@/components/brand-icons'
+import { GithubIcon } from '@/components/shared/brand-icons'
 import type { Project, FeatureDetail } from '@/lib/portfolio-data'
 
 export type ProjectModalTab = 'gallery' | 'video'
@@ -276,7 +276,7 @@ export function ProjectModal({
                 </span>
               )}
               <span className="font-mono text-xs text-muted-foreground">
-                {project.categories.join(' • ')}
+                {project.categories.join(' â€¢ ')}
               </span>
             </div>
 
@@ -320,7 +320,7 @@ export function ProjectModal({
               </p>
             </div>
 
-            {/* Dual-Mode Media Switcher (Screenshots Gallery ↔ Walkthrough Demo Video) */}
+            {/* Dual-Mode Media Switcher (Screenshots Gallery â†” Walkthrough Demo Video) */}
             {(hasGallery || hasVideo) && (
               <div className="mb-8">
                 {hasGallery && hasVideo && (
