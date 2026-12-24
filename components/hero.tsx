@@ -47,10 +47,10 @@ export function Hero() {
   return (
     <section
       id="home"
-      className="relative mx-auto flex min-h-svh max-w-6xl flex-col justify-center px-4 py-16 sm:px-6 sm:py-20 md:py-24"
+      className="relative mx-auto flex max-w-5xl flex-col px-4 pt-24 pb-6 sm:px-6 sm:pt-28 sm:pb-8"
     >
       {/* Upper Grid: Left (Copy/Actions) & Right (Profile Picture adjusted to the right) */}
-      <div className="flex flex-col items-center justify-between gap-8 lg:flex-row lg:items-center lg:gap-12">
+      <div className="flex flex-col items-center justify-between gap-6 lg:flex-row lg:items-center lg:gap-10">
         {/* Copy / Main Hero Content */}
         <div className="flex w-full min-w-0 max-w-full flex-1 flex-col items-center text-center lg:items-start lg:text-left">
           <Reveal delay={250}>
@@ -69,13 +69,13 @@ export function Hero() {
           </Reveal>
 
           <Reveal delay={350}>
-            <p className="mt-4 max-w-xl text-balance text-sm sm:text-base lg:text-lg leading-relaxed text-muted-foreground font-normal">
+            <p className="mt-3 max-w-xl text-balance text-sm sm:text-base leading-relaxed text-muted-foreground font-normal">
               I am Jeho, a 3rd year BSCS Student from DMMMSU-SLUC passionate about AI and Web Development. I am a quick learner and a team player who is always looking for new challenges to grow and improve.
             </p>
           </Reveal>
 
           <Reveal delay={450} className="w-full">
-            <div className="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-2.5 sm:gap-3 w-full">
+            <div className="mt-4 flex flex-wrap items-center justify-center lg:justify-start gap-2.5 sm:gap-3 w-full">
               <a
                 href={profile.resumeUrl || '/documents/Jeho-Update-Resume.pdf'}
                 target="_blank"
@@ -96,7 +96,7 @@ export function Hero() {
           {/* Social Links */}
           {socials.length > 0 && (
             <Reveal delay={550}>
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-3 lg:justify-start">
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5 lg:justify-start">
                 <span className="font-mono text-xs uppercase tracking-wider text-muted-foreground mr-1">
                   Socials:
                 </span>
@@ -139,11 +139,11 @@ export function Hero() {
           )}
         </div>
 
-        {/* Visual / Profile Picture Column shifted slightly to the right */}
-        <Reveal delay={100} className="flex w-full justify-center lg:w-auto lg:justify-end lg:pr-2 lg:translate-x-6 shrink-0">
+        {/* Visual / Profile Picture Column */}
+        <Reveal delay={100} className="flex w-full justify-center lg:w-auto lg:justify-end shrink-0">
           <BatSwarm>
             <div className="profile-border-glow group cursor-pointer rounded-full">
-              <div className="relative h-40 w-40 overflow-hidden rounded-full sm:h-52 sm:w-52 md:h-60 md:w-60 lg:h-64 lg:w-64">
+              <div className="relative h-36 w-36 overflow-hidden rounded-full sm:h-44 sm:w-44 md:h-52 md:w-52 lg:h-56 lg:w-56">
                 <Image
                   src={profile.avatarUrl || '/images/profile.png'}
                   alt={profile.name}
@@ -158,8 +158,8 @@ export function Hero() {
         </Reveal>
       </div>
 
-      {/* GitHub Heatmap - Spanning the hero with larger size and zero wasted spaces */}
-      <Reveal delay={650} className="mt-8 sm:mt-10 w-full max-w-full overflow-hidden">
+      {/* GitHub Heatmap - Compact, zero wasted vertical space */}
+      <Reveal delay={650} className="mt-6 sm:mt-7 w-full max-w-full overflow-hidden">
         <GitHubHeatmap username="Jehooooo" />
       </Reveal>
     </section>
