@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Briefcase, GraduationCap, Terminal } from 'lucide-react'
-import { Reveal } from '@/components/reveal'
+import { Reveal } from '@/components/shared/reveal'
 import { timelineItems, type TimelineCategory } from '@/lib/portfolio-data'
 import { cn } from '@/lib/utils'
 
@@ -119,7 +119,7 @@ export function About() {
                 <span className="font-medium text-muted-foreground transition-colors duration-300 group-hover:text-foreground/80">
                   {item.organization}
                 </span>
-                <span className="text-muted-foreground/40">•</span>
+                <span className="text-muted-foreground/40">â€¢</span>
                 <span className="rounded border border-border bg-card px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground transition-all duration-300 group-hover:border-foreground/30 group-hover:text-foreground">
                   {item.category}
                 </span>
