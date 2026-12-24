@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { ArrowUpRight, Film, ImageOff, Images, Play } from 'lucide-react'
-import { GithubIcon } from '@/components/brand-icons'
+import { GithubIcon } from '@/components/shared/brand-icons'
 import { cn } from '@/lib/utils'
 import type { Project } from '@/lib/portfolio-data'
 
@@ -162,7 +162,7 @@ export function ProjectCard({
       >
         <div>
           <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
-            <span>{project.categories.join(' • ')}</span>
+            <span>{project.categories.join(' â€¢ ')}</span>
           </div>
 
           <h3
