@@ -685,7 +685,7 @@ export const timelineItems: TimelineItem[] = [
     title: 'BS Computer Science',
     period: '2024 - 2028 (expected)',
     organization: 'Don Mariano Marcos Memorial State University - South La Union Campus',
-    category: 'Education',
+    category: 'Education', 
     highlights: [
       '1st Year: Led two programming teams.',
       '2nd Year: Collaborated directly with a client while leading academic software projects.',

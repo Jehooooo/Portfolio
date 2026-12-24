@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Award, ExternalLink, Download, X, Eye } from 'lucide-react'
+import { Award, ExternalLink, X, Eye } from 'lucide-react'
 import { SectionHeading } from '@/components/section-heading'
 import { Reveal } from '@/components/reveal'
 import { certifications, softSkills, type Certificate } from '@/lib/portfolio-data'
@@ -148,14 +148,6 @@ export function Credentials() {
               >
                 <ExternalLink size={14} />
                 Open Full Document
-              </a>
-              <a
-                href={selectedCert.fileUrl}
-                download
-                className="btn-bw-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-white shadow-md"
-              >
-                <Download size={14} />
-                Download Certificate
               </a>
             </div>
           </div>
