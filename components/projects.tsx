@@ -70,25 +70,27 @@ export function Projects() {
   return (
     <section
       id="projects"
-      className="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 sm:px-6 md:py-24"
+      className="mx-auto max-w-5xl scroll-mt-24 px-4 py-7 sm:px-6 sm:py-9"
     >
-      <div className="max-w-2xl">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-foreground/60 font-semibold">
-          Work &amp; Case Studies
-        </p>
-        <h2 className="mt-3 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-          Featured Projects
-        </h2>
-        <p className="mt-4 text-pretty leading-relaxed text-muted-foreground">
-          End-to-end systems I&apos;ve architected and shipped across full-stack web apps, solar IoT firmware, and AI systems. Open any project for walkthrough demos, screenshots, architecture, and source code.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="max-w-2xl">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground/80">
+            Work &amp; Case Studies
+          </p>
+          <h2 className="mt-1.5 text-balance text-2xl font-semibold tracking-tight sm:text-3xl">
+            Featured Projects
+          </h2>
+          <p className="mt-1.5 text-pretty text-sm leading-relaxed text-muted-foreground">
+            End-to-end systems shipped across full-stack web apps, solar IoT firmware, and AI systems.
+          </p>
+        </div>
       </div>
 
       {/* Single-Row Scrollable Category Filter Bar */}
       <div
         role="group"
         aria-label="Filter projects by domain"
-        className="project-filter-bar mt-8 flex items-center gap-2 overflow-x-auto border-b border-border/70 pb-3"
+        className="project-filter-bar mt-4 flex items-center gap-2 overflow-x-auto border-b border-border/70 pb-2.5"
       >
         {FILTER_OPTIONS.map((option) => {
           const isActive = activeFilter === option
@@ -120,7 +122,7 @@ export function Projects() {
               {isActive && (
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-3 -bottom-[13px] h-0.5 rounded-full bg-foreground"
+                  className="pointer-events-none absolute inset-x-3 -bottom-[11px] h-0.5 rounded-full bg-foreground"
                 />
               )}
             </button>
@@ -130,7 +132,7 @@ export function Projects() {
 
       {/* Flagship Spotlight Card (Full-Width Horizontal Showcase when viewing All) */}
       {spotlightProject && (
-        <Reveal delay={0} as="div" className="mt-8">
+        <Reveal delay={0} as="div" className="mt-5">
           <ProjectCard
             project={spotlightProject}
             variant="spotlight"
@@ -142,7 +144,7 @@ export function Projects() {
 
       {/* Symmetrical 2-Column Case Study Grid */}
       <div
-        className={`mt-6 grid gap-6 ${
+        className={`mt-4 grid gap-4 ${
           gridProjects.length === 1 ? 'max-w-3xl' : 'md:grid-cols-2'
         }`}
       >
