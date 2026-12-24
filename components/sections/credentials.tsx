@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
-import { Reveal } from '@/components/reveal'
-import { CertificationWall } from '@/components/certification-wall'
+import { Reveal } from '@/components/shared/reveal'
+import { CertificationWall } from '@/components/certifications/certification-wall'
 import { certifications, softSkills } from '@/lib/portfolio-data'
 
 export function Credentials() {
