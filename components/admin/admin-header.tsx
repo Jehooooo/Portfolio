@@ -93,6 +93,7 @@ export function AdminHeader({
           <Link
             href="/"
             target="_blank"
+            rel="noopener noreferrer"
             className="hidden items-center gap-1 rounded-xl border border-border bg-card px-2.5 py-1.5 font-mono text-xs text-muted-foreground transition-colors hover:text-foreground md:flex"
           >
             <span>Portfolio</span>
