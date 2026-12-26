@@ -1,5 +1,6 @@
 import { checkRateLimit, getClientIp } from '@/lib/rate-limiter'
-import { validateSessionId, trimApiResponse } from '@/lib/security'
+import { verifyAdminAuth } from '@/lib/admin-auth'
+import { validateSessionId, validateVisitorId, trimApiResponse } from '@/lib/security'
 import { getConversationBySessionId } from '@/lib/raw-conversation-memory'
 
 export const dynamic = 'force-dynamic'
@@ -7,7 +8,8 @@ export const dynamic = 'force-dynamic'
 /**
  * GET /api/conversations?session_id=<sessionId>
  * Loads stored conversation history for the current session from MongoDB.
- * Ensures conversation continuity across page reloads and browser sessions.
+ * Enforces visitor ownership verification (x-visitor-id header or admin auth)
+ * to prevent Insecure Direct Object Reference (IDOR) across sessions.
  */
 export async function GET(request: Request) {
   try {
@@ -30,10 +32,33 @@ export async function GET(request: Request) {
       )
     }
 
+    const isAdmin = await verifyAdminAuth(request)
+    const rawVisitorId =
+      request.headers.get('x-visitor-id') || url.searchParams.get('visitor_id')
+
+    if (!isAdmin) {
+      if (!rawVisitorId || !rawVisitorId.trim()) {
+        return Response.json(
+          trimApiResponse({ error: 'Forbidden: Visitor verification is required.' }),
+          { status: 403 },
+        )
+      }
+    }
+
     const sessionId = validateSessionId(rawSessionId)
+    const visitorId = rawVisitorId ? validateVisitorId(rawVisitorId) : ''
+
+    if (!isAdmin && (!visitorId || visitorId === 'anonymous-visitor')) {
+      return Response.json(
+        trimApiResponse({ error: 'Forbidden: Invalid visitor identifier.' }),
+        { status: 403 },
+      )
+    }
+
     const conversation = await getConversationBySessionId(sessionId)
 
-    if (!conversation) {
+    // Return identical empty response for missing or unowned sessions to prevent session enumeration
+    if (!conversation || (!isAdmin && conversation.visitor_id !== visitorId)) {
       return Response.json(
         trimApiResponse({
           found: false,
@@ -44,7 +69,7 @@ export async function GET(request: Request) {
       )
     }
 
-    // Map RawMessage objects to frontend-friendly chat messages
+    // Map RawMessage objects to frontend-friendly chat messages (never expose visitor_id)
     const formattedMessages = (conversation.messages || []).map((msg) => ({
       id: msg.message_id,
       role: msg.role === 'user' ? 'user' : 'assistant',
@@ -57,7 +82,6 @@ export async function GET(request: Request) {
         found: true,
         conversation_id: conversation.conversation_id,
         session_id: conversation.session_id,
-        visitor_id: conversation.visitor_id,
         title: conversation.title,
         created_at: conversation.created_at,
         updated_at: conversation.updated_at,
