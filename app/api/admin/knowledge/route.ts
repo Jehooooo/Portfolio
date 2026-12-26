@@ -1,10 +1,29 @@
-import { verifyAdminAuth } from '@/lib/admin-auth'
+import { verifyAdminAuth, verifyAdminMutationAuth } from '@/lib/admin-auth'
 import { getDatabase } from '@/lib/mongodb'
-import { trimApiResponse, escapeRegex, validateRequestHeaders } from '@/lib/security'
+import {
+  trimApiResponse,
+  escapeRegex,
+  validateRequestHeaders,
+  readJsonBody,
+  parsePositiveInt,
+} from '@/lib/security'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limiter'
 import { ObjectId, Filter } from 'mongodb'
 
 export const dynamic = 'force-dynamic'
+
+const ALLOWED_CATEGORIES = new Set([
+  'all',
+  'skills',
+  'personal',
+  'education',
+  'projects',
+  'experience',
+  'career',
+  'preferences',
+  'interests',
+  'other',
+])
 
 interface KnowledgeDoc {
   _id: ObjectId
@@ -56,11 +75,12 @@ export async function GET(request: Request) {
     const status = ['all', 'pending_review', 'approved', 'rejected'].includes(rawStatus)
       ? rawStatus
       : 'pending_review'
-    const category = (url.searchParams.get('category') || 'all').slice(0, 50)
+    const rawCategory = (url.searchParams.get('category') || 'all').trim().toLowerCase()
+    const category = ALLOWED_CATEGORIES.has(rawCategory) ? rawCategory : 'all'
     const rawSearch = (url.searchParams.get('search') || '').trim().slice(0, 100)
     const search = escapeRegex(rawSearch)
-    const limit = Math.min(Math.max(parseInt(url.searchParams.get('limit') || '50', 10), 1), 100)
-    const page = Math.max(parseInt(url.searchParams.get('page') || '1', 10), 1)
+    const limit = parsePositiveInt(url.searchParams.get('limit'), 50, 1, 100)
+    const page = parsePositiveInt(url.searchParams.get('page'), 1, 1, 10000)
     const skip = (page - 1) * limit
 
     const knowColl = db.collection<KnowledgeDoc>('knowledge')
@@ -136,11 +156,15 @@ export async function PATCH(request: Request) {
     )
   }
 
-  const isAuth = await verifyAdminAuth(request)
-  if (!isAuth) {
+  const auth = await verifyAdminMutationAuth(request)
+  if (!auth.authorized) {
     return Response.json(
-      trimApiResponse({ error: 'Unauthorized: Admin access required.' }),
-      { status: 401 },
+      trimApiResponse({
+        error: auth.csrfError
+          ? 'Forbidden: Invalid request origin.'
+          : 'Unauthorized: Admin access required.',
+      }),
+      { status: auth.csrfError ? 403 : 401 },
     )
   }
 
@@ -153,15 +177,14 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    let body: Record<string, unknown> = {}
-    try {
-      body = await request.json()
-    } catch {
+    const parsedBody = await readJsonBody<Record<string, unknown>>(request, 32 * 1024)
+    if (!parsedBody.valid) {
       return Response.json(
-        trimApiResponse({ error: 'Malformed JSON payload.' }),
-        { status: 400 },
+        trimApiResponse({ error: parsedBody.error }),
+        { status: parsedBody.status },
       )
     }
+    const body = parsedBody.data
 
     const id = String(body.id || '').trim()
     const newStatus = String(body.status || '').trim()
@@ -230,11 +253,15 @@ export async function DELETE(request: Request) {
     )
   }
 
-  const isAuth = await verifyAdminAuth(request)
-  if (!isAuth) {
+  const auth = await verifyAdminMutationAuth(request)
+  if (!auth.authorized) {
     return Response.json(
-      trimApiResponse({ error: 'Unauthorized: Admin access required.' }),
-      { status: 401 },
+      trimApiResponse({
+        error: auth.csrfError
+          ? 'Forbidden: Invalid request origin.'
+          : 'Unauthorized: Admin access required.',
+      }),
+      { status: auth.csrfError ? 403 : 401 },
     )
   }
 
