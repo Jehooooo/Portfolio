@@ -1,40 +1,45 @@
+import { ObjectId } from 'mongodb'
 import {
   processUnprocessedConversations,
   getProcessingStats,
 } from '@/lib/knowledge-processor'
 import { getDatabase } from '@/lib/mongodb'
-import { trimApiResponse, timingSafeCompare, validateRequestHeaders } from '@/lib/security'
-import { verifyAdminAuth } from '@/lib/admin-auth'
+import {
+  trimApiResponse,
+  timingSafeCompare,
+  validateRequestHeaders,
+  readJsonBody,
+  parsePositiveInt,
+} from '@/lib/security'
+import { verifyAdminAuth, verifyAdminMutationAuth } from '@/lib/admin-auth'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limiter'
 
 export const dynamic = 'force-dynamic'
 
-async function checkAuth(req: Request): Promise<boolean> {
-  // 1. Check if authenticated as admin (covers cookies, x-admin-secret, Bearer token)
-  const isAdmin = await verifyAdminAuth(req)
-  if (isAdmin) return true
+const ALLOWED_KNOWLEDGE_STATUSES = new Set(['all', 'pending_review', 'approved', 'rejected'])
 
-  // 2. Check CRON_SECRET for automated background cron triggers
-  const cronSecret = process.env.CRON_SECRET || ''
+async function checkAuth(
+  req: Request,
+  isMutation: boolean,
+): Promise<{ authorized: boolean; csrfError?: boolean }> {
+  // 1. Check CRON_SECRET for automated background cron triggers (non-cookie programmatic auth)
+  const cronSecret = (process.env.CRON_SECRET || '').trim()
   if (cronSecret) {
     const authHeader = req.headers.get('authorization') || ''
     const xCronSecret = req.headers.get('x-cron-secret') || ''
     const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : ''
-    if (bearerToken && timingSafeCompare(bearerToken, cronSecret)) return true
-    if (xCronSecret && timingSafeCompare(xCronSecret, cronSecret)) return true
+    if (bearerToken && timingSafeCompare(bearerToken, cronSecret)) return { authorized: true }
+    if (xCronSecret && timingSafeCompare(xCronSecret, cronSecret)) return { authorized: true }
   }
 
-  // 3. If no secrets are configured in development mode, permit access for local testing
-  if (
-    !process.env.ADMIN_SECRET &&
-    !process.env.ADMIN_PASSWORD &&
-    !cronSecret &&
-    process.env.NODE_ENV === 'development'
-  ) {
-    return true
+  // 2. Check Admin auth (enforcing CSRF same-origin check on cookie mutations)
+  if (isMutation) {
+    const res = await verifyAdminMutationAuth(req)
+    return { authorized: res.authorized, csrfError: res.csrfError }
   }
 
-  return false
+  const isAdmin = await verifyAdminAuth(req)
+  return { authorized: isAdmin }
 }
 
 /**
@@ -52,13 +57,20 @@ export async function POST(request: Request) {
   }
 
   try {
-    const authorized = await checkAuth(request)
-    if (!authorized) {
+    const auth = await checkAuth(request, true)
+    if (!auth.authorized) {
       return Response.json(
-        trimApiResponse({ error: 'Forbidden: Valid admin or cron authorization required.' }),
+        trimApiResponse({
+          error: auth.csrfError
+            ? 'Forbidden: Invalid request origin.'
+            : 'Forbidden: Valid admin or cron authorization required.',
+        }),
         { status: 403 },
       )
     }
+
+    let bodyLimit: number | undefined
+    let conversationId: string | undefined
 
     const contentType = request.headers.get('content-type') || ''
     if (contentType.toLowerCase().includes('application/json')) {
@@ -69,24 +81,37 @@ export async function POST(request: Request) {
           { status: headerCheck.status || 400 },
         )
       }
-    }
 
-    let bodyLimit: number | undefined
-    let conversationId: string | undefined
-    try {
-      const body = await request.json()
-      if (body && typeof body === 'object') {
-        if (typeof body.limit === 'number') bodyLimit = body.limit
-        if (typeof body.conversationId === 'string') conversationId = body.conversationId.trim()
+      const parsedBody = await readJsonBody<Record<string, unknown>>(request, 16 * 1024, {
+        optional: true,
+      })
+      if (!parsedBody.valid) {
+        return Response.json(
+          trimApiResponse({ error: parsedBody.error }),
+          { status: parsedBody.status },
+        )
       }
-    } catch {
-      // Body is optional
+
+      const body = parsedBody.data
+      if (typeof body.limit === 'number' && Number.isFinite(body.limit)) {
+        bodyLimit = Math.min(Math.max(Math.trunc(body.limit), 1), 100)
+      }
+      if (typeof body.conversationId === 'string' && body.conversationId.trim()) {
+        conversationId = body.conversationId.trim()
+      }
     }
 
     const url = new URL(request.url)
-    const queryLimit = parseInt(url.searchParams.get('limit') || '', 10)
-    const finalLimit = Math.min(Math.max(bodyLimit || (isNaN(queryLimit) ? 50 : queryLimit), 1), 100)
-    const targetConvId = conversationId || url.searchParams.get('conversationId') || undefined
+    const queryLimit = parsePositiveInt(url.searchParams.get('limit'), 50, 1, 100)
+    const finalLimit = bodyLimit ?? queryLimit
+    const targetConvId = conversationId || url.searchParams.get('conversationId')?.trim() || undefined
+
+    if (targetConvId && !ObjectId.isValid(targetConvId)) {
+      return Response.json(
+        trimApiResponse({ error: 'Invalid conversationId format.' }),
+        { status: 400 },
+      )
+    }
 
     const result = await processUnprocessedConversations({
       trigger: 'api',
@@ -121,8 +146,8 @@ export async function GET(request: Request) {
   }
 
   try {
-    const authorized = await checkAuth(request)
-    if (!authorized) {
+    const auth = await checkAuth(request, false)
+    if (!auth.authorized) {
       return Response.json(
         trimApiResponse({ error: 'Forbidden: Valid admin or cron authorization required.' }),
         { status: 403 },
@@ -142,7 +167,8 @@ export async function GET(request: Request) {
         )
       }
 
-      const status = url.searchParams.get('status') || 'pending_review'
+      const rawStatus = (url.searchParams.get('status') || 'pending_review').trim()
+      const status = ALLOWED_KNOWLEDGE_STATUSES.has(rawStatus) ? rawStatus : 'pending_review'
       const items = await db
         .collection('knowledge')
         .find(status === 'all' ? {} : { status })
