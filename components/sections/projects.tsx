@@ -63,14 +63,6 @@ export function Projects() {
     return () => window.removeEventListener('open-project', handleOpenProject)
   }, [])
 
-  const showSpotlight = activeFilter === 'All' && filteredProjects.length > 2
-  const spotlightProject = showSpotlight
-    ? (filteredProjects.find((p) => p.featured) ?? filteredProjects[0])
-    : null
-  const gridProjects = spotlightProject
-    ? filteredProjects.filter((p) => p !== spotlightProject)
-    : filteredProjects
-
   return (
     <section
       id="projects"
@@ -85,7 +77,7 @@ export function Projects() {
             Featured Projects
           </h2>
           <p className="mt-1.5 text-pretty text-sm leading-relaxed text-muted-foreground">
-            End-to-end systems shipped across full-stack web apps, solar IoT firmware, and AI systems.
+            Click any project to explore screenshots, demo walkthroughs, system architecture, and full technical details.
           </p>
         </div>
       </div>
@@ -134,46 +126,17 @@ export function Projects() {
         })}
       </div>
 
-      {/* Flagship Spotlight Card (Full-Width Horizontal Showcase when viewing All) */}
-      {spotlightProject && (
-        <Reveal delay={0} as="div" className="mt-5">
-          <ProjectCard
-            project={spotlightProject}
-            variant="spotlight"
-            onSelect={(p) => openProjectModal(p, 'gallery')}
-            onPlayVideo={(p) => openProjectModal(p, 'video')}
-          />
-        </Reveal>
-      )}
-
-      {/* Symmetrical 2-Column Case Study Grid (trailing odd item spans full width with zero orphan gap) */}
-      <div
-        className={`mt-4 grid gap-4 ${
-          gridProjects.length === 1 ? 'max-w-3xl' : 'md:grid-cols-2'
-        }`}
-      >
-        {gridProjects.map((project, i) => {
-          const isTrailingFullWidth =
-            gridProjects.length > 2 &&
-            gridProjects.length % 2 === 1 &&
-            i === gridProjects.length - 1
-
-          return (
-            <Reveal
-              key={project.id ?? project.title}
-              delay={(i + 1) * 70}
-              as="div"
-              className={isTrailingFullWidth ? 'md:col-span-2' : undefined}
-            >
-              <ProjectCard
-                project={project}
-                variant={isTrailingFullWidth ? 'spotlight' : 'default'}
-                onSelect={(p) => openProjectModal(p, 'gallery')}
-                onPlayVideo={(p) => openProjectModal(p, 'video')}
-              />
-            </Reveal>
-          )
-        })}
+      {/* Sleek Stacked Showcase Cards */}
+      <div className="mt-5 space-y-3.5">
+        {filteredProjects.map((project, i) => (
+          <Reveal key={project.id ?? project.title} delay={i * 60} as="div">
+            <ProjectCard
+              project={project}
+              onSelect={(p) => openProjectModal(p, 'gallery')}
+              onPlayVideo={(p) => openProjectModal(p, 'video')}
+            />
+          </Reveal>
+        ))}
       </div>
 
       {/* Interactive Native <dialog> Project Case Study Modal */}
