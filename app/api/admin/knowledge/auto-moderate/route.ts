@@ -1,10 +1,24 @@
-import { verifyAdminAuth } from '@/lib/admin-auth'
+import { verifyAdminMutationAuth } from '@/lib/admin-auth'
 import { getDatabase } from '@/lib/mongodb'
-import { trimApiResponse, validateRequestHeaders } from '@/lib/security'
+import { trimApiResponse, validateRequestHeaders, readJsonBody } from '@/lib/security'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limiter'
 import { ObjectId, Filter } from 'mongodb'
 
 export const dynamic = 'force-dynamic'
+
+const ALLOWED_CATEGORIES = new Set([
+  'skills',
+  'personal',
+  'education',
+  'projects',
+  'experience',
+  'career',
+  'preferences',
+  'interests',
+  'other',
+])
+
+const MAX_BATCH_IDS = 200
 
 interface KnowledgeDoc {
   _id: ObjectId
@@ -37,11 +51,15 @@ export async function POST(request: Request) {
     )
   }
 
-  const isAuth = await verifyAdminAuth(request)
-  if (!isAuth) {
+  const auth = await verifyAdminMutationAuth(request)
+  if (!auth.authorized) {
     return Response.json(
-      trimApiResponse({ error: 'Unauthorized: Admin access required.' }),
-      { status: 401 },
+      trimApiResponse({
+        error: auth.csrfError
+          ? 'Forbidden: Invalid request origin.'
+          : 'Unauthorized: Admin access required.',
+      }),
+      { status: auth.csrfError ? 403 : 401 },
     )
   }
 
@@ -54,19 +72,31 @@ export async function POST(request: Request) {
   }
 
   try {
-    let body: Record<string, unknown> = {}
-    try {
-      body = await request.json()
-    } catch {
+    const parsedBody = await readJsonBody<Record<string, unknown>>(request, 64 * 1024)
+    if (!parsedBody.valid) {
       return Response.json(
-        trimApiResponse({ error: 'Malformed JSON payload.' }),
-        { status: 400 },
+        trimApiResponse({ error: parsedBody.error }),
+        { status: parsedBody.status },
       )
     }
+    const body = parsedBody.data
 
     const action = String(body.action || 'auto_threshold')
     const knowColl = db.collection<KnowledgeDoc>('knowledge')
     const nowIso = new Date().toISOString()
+
+    // Validate optional category against explicit allowlist
+    let validatedCategory: string | undefined
+    if (body.category !== undefined && body.category !== null && body.category !== '' && body.category !== 'all') {
+      const catStr = String(body.category).trim().toLowerCase()
+      if (!ALLOWED_CATEGORIES.has(catStr)) {
+        return Response.json(
+          trimApiResponse({ error: 'Invalid category filter.' }),
+          { status: 400 },
+        )
+      }
+      validatedCategory = catStr
+    }
 
     // 1. Bulk Update specific IDs
     if (action === 'batch_status') {
@@ -76,6 +106,13 @@ export async function POST(request: Request) {
       if (!Array.isArray(rawIds) || rawIds.length === 0) {
         return Response.json(
           trimApiResponse({ error: 'Array of item IDs is required.' }),
+          { status: 400 },
+        )
+      }
+
+      if (rawIds.length > MAX_BATCH_IDS) {
+        return Response.json(
+          trimApiResponse({ error: `Batch updates are limited to at most ${MAX_BATCH_IDS} items per request.` }),
           { status: 400 },
         )
       }
@@ -123,18 +160,21 @@ export async function POST(request: Request) {
     // 2. Automated threshold moderation
     if (action === 'auto_threshold') {
       const minConfidence =
-        typeof body.minConfidence === 'number' ? Math.max(0, Math.min(1, body.minConfidence)) : 0.85
+        typeof body.minConfidence === 'number' && Number.isFinite(body.minConfidence)
+          ? Math.max(0, Math.min(1, body.minConfidence))
+          : 0.85
       const rejectBelow =
-        typeof body.rejectBelow === 'number' ? Math.max(0, Math.min(1, body.rejectBelow)) : undefined
-      const category = body.category && body.category !== 'all' ? String(body.category) : undefined
+        typeof body.rejectBelow === 'number' && Number.isFinite(body.rejectBelow)
+          ? Math.max(0, Math.min(1, body.rejectBelow))
+          : undefined
 
       // Auto-approve items meeting minConfidence
       const approveFilter: Filter<KnowledgeDoc> = {
         status: 'pending_review',
         confidence: { $gte: minConfidence },
       }
-      if (category) {
-        approveFilter.category = category
+      if (validatedCategory) {
+        approveFilter.category = validatedCategory
       }
 
       const approveRes = await knowColl.updateMany(approveFilter, {
@@ -150,8 +190,8 @@ export async function POST(request: Request) {
           status: 'pending_review',
           confidence: { $lt: rejectBelow },
         }
-        if (category) {
-          rejectFilter.category = category
+        if (validatedCategory) {
+          rejectFilter.category = validatedCategory
         }
 
         rejectRes = await knowColl.updateMany(rejectFilter, {
@@ -184,13 +224,12 @@ export async function POST(request: Request) {
     // 3. Approve All or Reject All Filtered
     if (action === 'approve_all' || action === 'reject_all') {
       const targetStatus = action === 'approve_all' ? 'approved' : 'rejected'
-      const category = body.category && body.category !== 'all' ? String(body.category) : undefined
 
       const filter: Filter<KnowledgeDoc> = {
         status: 'pending_review',
       }
-      if (category) {
-        filter.category = category
+      if (validatedCategory) {
+        filter.category = validatedCategory
       }
 
       const updateRes = await knowColl.updateMany(filter, {
@@ -211,7 +250,7 @@ export async function POST(request: Request) {
     }
 
     return Response.json(
-      trimApiResponse({ error: `Unknown automation action "${action}".` }),
+      trimApiResponse({ error: 'Unknown automation action.' }),
       { status: 400 },
     )
   } catch (error) {
