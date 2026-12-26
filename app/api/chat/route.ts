@@ -13,26 +13,41 @@ import {
 import { extractAndStoreVisitorMemories } from '@/lib/visitor-extractor'
 import {
   validateRequestHeaders,
+  readJsonBody,
   validateSessionId,
   validateVisitorId,
   validateString,
-  escapeHtml,
   trimApiResponse,
   sanitizeVisitorPrompt,
   sanitizeAiOutput,
 } from '@/lib/security'
-
 import {
   recordUserMessage,
   recordAiResponse,
-  saveRawConversationMessage,
   getRelevantPreviousConversations,
   formatRelevantConversationsForPrompt,
 } from '@/lib/raw-conversation-memory'
 
+function resolvePythonBackendUrl(): string | null {
+  const raw = (process.env.PYTHON_BACKEND_URL || '').trim()
+  if (!raw) return null
+  try {
+    const parsed = new URL(raw)
+    if (parsed.protocol === 'https:') {
+      return `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}`
+    }
+    if (parsed.protocol === 'http:' && process.env.NODE_ENV !== 'production') {
+      return `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}`
+    }
+  } catch {
+    // Ignore malformed PYTHON_BACKEND_URL
+  }
+  return null
+}
+
 export async function POST(request: Request) {
   try {
-    // 16. Restrict File Uploads & Validate Content-Type / Size (Max 64 KB)
+    // 1. Validate Content-Type & enforce actual UTF-8 payload limit (Max 64 KB)
     const headerCheck = validateRequestHeaders(request, 64 * 1024)
     if (!headerCheck.valid) {
       return Response.json(
@@ -41,7 +56,7 @@ export async function POST(request: Request) {
       )
     }
 
-    // Rate Limiter: Max 25 requests per minute per IP
+    // 2. Rate Limiter: Max 25 requests per minute per IP
     const clientIp = getClientIp(request)
     const rateLimit = checkRateLimit(`chat:${clientIp}`, 25, 60 * 1000)
 
@@ -54,22 +69,18 @@ export async function POST(request: Request) {
       )
     }
 
-    let body: Record<string, unknown>
-    try {
-      body = await request.json()
-    } catch {
+    const parsedBody = await readJsonBody<Record<string, unknown>>(request, 64 * 1024)
+    if (!parsedBody.valid) {
       return Response.json(
-        trimApiResponse({ error: 'Malformed JSON payload.' }),
-        { status: 400 },
+        trimApiResponse({ error: parsedBody.error }),
+        { status: parsedBody.status },
       )
     }
+    const body = parsedBody.data
 
-    // 14. Validate all inputs
-    const rawSessionId = body.session_id
-    const sessionId = validateSessionId(rawSessionId)
-
-    const rawVisitorId = body.visitor_id
-    const visitorId = validateVisitorId(rawVisitorId)
+    // 3. Validate all inputs
+    const sessionId = validateSessionId(body.session_id)
+    const visitorId = validateVisitorId(body.visitor_id)
 
     const rawMessages = body.messages
     if (!rawMessages || !Array.isArray(rawMessages) || rawMessages.length === 0) {
@@ -92,11 +103,12 @@ export async function POST(request: Request) {
       const item = rawMessages[i]
       if (!item || typeof item !== 'object') continue
 
-      const roleValidation = validateString(item.role, {
+      const recordItem = item as Record<string, unknown>
+      const roleValidation = validateString(recordItem.role, {
         required: true,
         allowedValues: ['user', 'assistant', 'model'],
       })
-      const contentValidation = validateString(item.content, {
+      const contentValidation = validateString(recordItem.content, {
         required: true,
         minLength: 1,
         maxLength: 4000,
@@ -126,12 +138,12 @@ export async function POST(request: Request) {
       )
     }
 
-    const lastRawItem = rawMessages[rawMessages.length - 1]
+    const lastRawItem = rawMessages[rawMessages.length - 1] as Record<string, unknown> | undefined
     const rawVisitorMessage =
       typeof lastRawItem?.content === 'string'
         ? lastRawItem.content
         : String(lastRawItem?.content || '')
-    const userMessageId = typeof lastRawItem?.id === 'string' ? lastRawItem.id : undefined
+    const userMessageId = typeof lastRawItem?.id === 'string' ? lastRawItem.id.slice(0, 64) : undefined
 
     const lastMessage = validatedMessages[validatedMessages.length - 1].content
 
@@ -140,7 +152,6 @@ export async function POST(request: Request) {
     const languageDirective = buildLanguageDirective(languageDetection, rawVisitorMessage)
 
     // EARLY PERSISTENCE: Save user message immediately to MongoDB upon receipt
-    // This ensures no user message is ever lost, regardless of subsequent AI status
     const userPersistResult = await recordUserMessage({
       visitorId,
       conversationId: sessionId,
@@ -149,6 +160,12 @@ export async function POST(request: Request) {
     })
 
     if (!userPersistResult.success) {
+      if (userPersistResult.error === 'Session ownership mismatch') {
+        return Response.json(
+          trimApiResponse({ error: 'Forbidden: Session ownership mismatch.' }),
+          { status: 403 },
+        )
+      }
       console.error('[ChatAPI] User message persistence error:', userPersistResult.error)
     }
 
@@ -167,58 +184,59 @@ export async function POST(request: Request) {
       })
     }
 
-    // 1. Try forwarding request to Python Flask backend
-    const pythonBackendUrl = process.env.PYTHON_BACKEND_URL || 'http://127.0.0.1:5000'
-    try {
-      const pyRes = await fetch(`${pythonBackendUrl}/api/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          session_id: sessionId,
-          messages: validatedMessages,
-          language: languageDetection.detectedLanguage,
-          language_directive: languageDirective,
-        }),
-        signal: AbortSignal.timeout(15000),
-      })
+    // 1. Optionally forward request to configured Python Flask backend (HTTPS enforced in prod)
+    const pythonBackendUrl = resolvePythonBackendUrl()
+    if (pythonBackendUrl) {
+      try {
+        const pyRes = await fetch(`${pythonBackendUrl}/api/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            session_id: sessionId,
+            visitor_id: visitorId,
+            messages: validatedMessages,
+            language: languageDetection.detectedLanguage,
+            language_directive: languageDirective,
+          }),
+          signal: AbortSignal.timeout(15000),
+        })
 
-      if (pyRes.ok) {
-        const pyData = await pyRes.json()
-        if (pyData.response && typeof pyData.response === 'string') {
-          // 17. Trim API response string & sanitize model leaks
-          const cleanOutput = sanitizeAiOutput(pyData.response.trim())
+        if (pyRes.ok) {
+          const pyData = await pyRes.json()
+          if (pyData.response && typeof pyData.response === 'string') {
+            const cleanOutput = sanitizeAiOutput(pyData.response.trim())
 
-          // Persist the AI response associated with this conversation
-          await recordAiResponse({
-            conversationId: sessionId,
-            rawAiResponse: cleanOutput,
-            model: 'python-flask-backend',
-            status: 'completed',
-          })
+            await recordAiResponse({
+              conversationId: sessionId,
+              rawAiResponse: cleanOutput,
+              model: 'python-flask-backend',
+              status: 'completed',
+            })
 
-          recordVisitorInteraction(visitorId, sessionId).catch(() => {})
+            recordVisitorInteraction(visitorId, sessionId).catch(() => {})
 
-          if (!isTrivialMessage(rawVisitorMessage)) {
-            extractAndStoreVisitorMemories({
-              visitorId,
-              sessionId,
-              visitorMessage: rawVisitorMessage,
-              aiResponse: cleanOutput,
-            }).catch((err) => {
-              console.warn('[VisitorExtractor] Background extraction error:', err)
+            if (!isTrivialMessage(rawVisitorMessage)) {
+              extractAndStoreVisitorMemories({
+                visitorId,
+                sessionId,
+                visitorMessage: rawVisitorMessage,
+                aiResponse: cleanOutput,
+              }).catch((err) => {
+                console.warn('[VisitorExtractor] Background extraction error:', err)
+              })
+            }
+
+            return new Response(cleanOutput, {
+              headers: { 'Content-Type': 'text/plain; charset=utf-8' },
             })
           }
-
-          return new Response(cleanOutput, {
-            headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-          })
         }
+      } catch {
+        // Fallback silently to direct Gemini
       }
-    } catch {
-      // Fallback silently to direct Gemini
     }
 
-    // 2. Direct Gemini streaming fallback if Python backend is offline
+    // 2. Direct Gemini streaming fallback if Python backend is not configured or offline
     const apiKey = process.env.GEMINI_API_KEY
 
     if (!apiKey || apiKey === 'your_api_key_here' || apiKey.trim() === '') {
@@ -226,7 +244,7 @@ export async function POST(request: Request) {
         conversationId: sessionId,
         rawAiResponse: '[AI chat service is temporarily unavailable.]',
         status: 'failed',
-        errorMessage: 'GEMINI_API_KEY is not configured',
+        errorMessage: 'AI API key is not configured',
       })
 
       return Response.json(
@@ -350,29 +368,26 @@ export async function POST(request: Request) {
           for await (const chunk of response) {
             const text = chunk.text
             if (text) {
-              fullResponseText += text
-              controller.enqueue(encoder.encode(text))
+              const safeText = sanitizeAiOutput(text)
+              fullResponseText += safeText
+              controller.enqueue(encoder.encode(safeText))
             }
           }
           controller.close()
 
-          // Preserve raw conversation in MongoDB and trigger background memory extraction
+          // Preserve conversation in MongoDB and trigger background memory extraction
           if (fullResponseText.trim()) {
-            const rawAiText = fullResponseText
             const cleanAiText = sanitizeAiOutput(fullResponseText.trim())
 
-            // 1. Persist AI response
             await recordAiResponse({
               conversationId: sessionId,
-              rawAiResponse: rawAiText,
+              rawAiResponse: cleanAiText,
               model: usedModel,
               status: 'completed',
             })
 
-            // 2. Record visitor interaction metadata
             recordVisitorInteraction(visitorId, sessionId).catch(() => {})
 
-            // 3. Asynchronously extract visitor memories if non-trivial
             if (!isTrivialMessage(rawVisitorMessage)) {
               extractAndStoreVisitorMemories({
                 visitorId,
