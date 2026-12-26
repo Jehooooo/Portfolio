@@ -1,9 +1,7 @@
 import sys
-from pymongo import MongoClient
-from pymongo.errors import ConnectionFailure, ServerSelectionTimeoutError
-from config import MONGODB_URI, MONGODB_DB_NAME
-
 import time
+from pymongo import MongoClient
+from config import MONGODB_URI, MONGODB_DB_NAME
 
 _client = None
 _db_available = None  # None = not tested yet, True/False = result
@@ -15,6 +13,7 @@ _in_memory_conversations = []
 _in_memory_knowledge = []
 _in_memory_logs = []
 
+
 class InMemoryCollection:
     """Lightweight in-memory store that mimics basic PyMongo collection API."""
     def __init__(self, storage):
@@ -24,9 +23,15 @@ class InMemoryCollection:
         if "_id" not in doc:
             doc["_id"] = f"mem-{len(self._storage) + 1}"
         self._storage.append(doc)
+
         class Result:
             inserted_id = doc["_id"]
+
         return Result()
+
+    def find_one(self, query=None, projection=None):
+        results = self.find(query, projection)
+        return results[0] if results else None
 
     def find(self, query=None, projection=None):
         query = query or {}
@@ -41,21 +46,37 @@ class InMemoryCollection:
 
     def update_one(self, query, update):
         set_dict = update.get("$set", {})
+        push_dict = update.get("$push", {})
         matched = 0
         for item in self._storage:
             if self._matches(item, query):
                 item.update(set_dict)
+                for pk, pv in push_dict.items():
+                    if pk not in item or not isinstance(item[pk], list):
+                        item[pk] = []
+                    item[pk].append(pv)
                 matched = 1
                 break
+
         class Result:
             matched_count = matched
+            modified_count = matched
+
         return Result()
 
     @staticmethod
     def _matches(item, query):
         for k, v in query.items():
+            if k == "$or" and isinstance(v, list):
+                if not any(InMemoryCollection._matches(item, sub) for sub in v):
+                    return False
+                continue
             if isinstance(v, dict):
                 if "$ne" in v and item.get(k) == v["$ne"]:
+                    return False
+                if "$nin" in v and item.get(k) in v["$nin"]:
+                    return False
+                if "$exists" in v and (k in item) != bool(v["$exists"]):
                     return False
             elif str(item.get(k)) != str(v):
                 return False
@@ -63,21 +84,18 @@ class InMemoryCollection:
 
 
 def _try_connect():
-    """Attempt MongoDB connection with automatic reconnect cooldown."""
+    """Attempt MongoDB connection with strict TLS verification and reconnect cooldown."""
     global _client, _db_available, _last_connect_attempt
     now = time.time()
 
-    # If already connected, verify client reference
     if _db_available is True and _client is not None:
         return True
 
-    # If recently failed, wait for cooldown before retrying to prevent thrashing
     if _db_available is False and (now - _last_connect_attempt < RECONNECT_COOLDOWN):
         return False
 
     _last_connect_attempt = now
 
-    # Try resolving TLS certificate path via certifi if installed
     ca_file = None
     try:
         import certifi
@@ -86,12 +104,16 @@ def _try_connect():
         pass
 
     options_list = []
-    base_timeout = {"serverSelectionTimeoutMS": 4000, "connectTimeoutMS": 4000, "socketTimeoutMS": 20000}
+    base_timeout = {
+        "serverSelectionTimeoutMS": 4000,
+        "connectTimeoutMS": 4000,
+        "socketTimeoutMS": 20000,
+    }
 
+    # Always validate TLS certificates strictly (never bypass certificate verification)
     if ca_file:
         options_list.append({**base_timeout, "tlsCAFile": ca_file})
     options_list.append(base_timeout)
-    options_list.append({**base_timeout, "tls": True, "tlsAllowInvalidCertificates": True})
 
     last_err = None
     for opts in options_list:
@@ -109,9 +131,9 @@ def _try_connect():
     _client = None
     _db_available = False
     print(
-        f"[Warn] MongoDB connection failed ({type(last_err).__name__}: {last_err}). "
+        f"[Warn] MongoDB connection failed ({type(last_err).__name__}). "
         f"Using in-memory store. Retrying automatically in {RECONNECT_COOLDOWN}s. "
-        f"(Check MongoDB Atlas Network Access: Whitelist 0.0.0.0/0).",
+        f"(Check MongoDB Atlas Network Access IP allowlist and credentials).",
         file=sys.stderr,
     )
     return False
@@ -156,11 +178,11 @@ def check_db_status():
                 "collections": collections,
                 "storage_mode": "mongodb_atlas"
             }
-        except Exception as e:
+        except Exception:
             return {
                 "status": "error",
                 "connected": False,
-                "error": str(e),
+                "error": "Database health ping failed",
                 "database": MONGODB_DB_NAME,
                 "storage_mode": "in_memory_fallback"
             }
@@ -170,5 +192,5 @@ def check_db_status():
         "error": "Could not establish MongoDB connection",
         "database": MONGODB_DB_NAME,
         "storage_mode": "in_memory_fallback",
-        "hint": "Check MongoDB Atlas Network Access (ensure 0.0.0.0/0 is active) and credentials."
+        "hint": "Check MongoDB Atlas Network Access IP allowlist and credentials."
     }
