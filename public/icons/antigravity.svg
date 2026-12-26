@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <clipPath id="ag-arch-clip">
+      <path d="M51.2 53.6c3.2 2.4 8 .8 3.6-3.6C41.6 37 44.3 10 32 10S22.4 37 9.2 50c-4.4 4.4.4 6 3.6 3.6 9.9-6.6 9.3-18.4 19.2-18.4s9.3 11.8 19.2 18.4Z" />
+    </clipPath>
+    <radialGradient id="ag-blue" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(18 46) rotate(-35) scale(36 32)">
+      <stop offset="0%" stop-color="#3186FF" />
+      <stop offset="65%" stop-color="#3186FF" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#3186FF" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="ag-red" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(22 14) rotate(35) scale(26 24)">
+      <stop offset="0%" stop-color="#FC413D" />
+      <stop offset="70%" stop-color="#FC413D" stop-opacity="0.6" />
+      <stop offset="100%" stop-color="#FC413D" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="ag-yellow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(46 22) rotate(120) scale(26 24)">
+      <stop offset="0%" stop-color="#FFE432" />
+      <stop offset="70%" stop-color="#FFE432" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#FFE432" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="ag-green" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(48 48) rotate(-145) scale(32 28)">
+      <stop offset="0%" stop-color="#00B95C" />
+      <stop offset="65%" stop-color="#00B95C" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#00B95C" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <g clip-path="url(#ag-arch-clip)">
+    <rect width="64" height="64" fill="#3186FF" />
+    <rect width="64" height="64" fill="url(#ag-red)" />
+    <rect width="64" height="64" fill="url(#ag-yellow)" />
+    <rect width="64" height="64" fill="url(#ag-green)" />
+    <rect width="64" height="64" fill="url(#ag-blue)" />
+  </g>
+</svg>
