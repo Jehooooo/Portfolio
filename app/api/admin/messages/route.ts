@@ -1,10 +1,17 @@
 import { ObjectId } from 'mongodb'
-import { verifyAdminAuth } from '@/lib/admin-auth'
+import { verifyAdminAuth, verifyAdminMutationAuth } from '@/lib/admin-auth'
 import { getDatabase } from '@/lib/mongodb'
-import { trimApiResponse, validateRequestHeaders } from '@/lib/security'
+import {
+  trimApiResponse,
+  validateRequestHeaders,
+  readJsonBody,
+  parsePositiveInt,
+} from '@/lib/security'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limiter'
 
 export const dynamic = 'force-dynamic'
+
+const ALLOWED_MESSAGE_STATUSES = new Set(['all', 'read', 'unread'])
 
 /**
  * GET /api/admin/messages
@@ -38,11 +45,12 @@ export async function GET(request: Request) {
 
   try {
     const { searchParams } = new URL(request.url)
-    const limit = Math.min(Math.max(parseInt(searchParams.get('limit') || '50', 10), 1), 100)
-    const status = searchParams.get('status')
+    const limit = parsePositiveInt(searchParams.get('limit'), 50, 1, 100)
+    const rawStatus = (searchParams.get('status') || 'all').trim()
+    const status = ALLOWED_MESSAGE_STATUSES.has(rawStatus) ? rawStatus : 'all'
 
     const query: Record<string, unknown> = {}
-    if (status && status !== 'all') {
+    if (status !== 'all') {
       query.status = status
     }
 
@@ -68,7 +76,9 @@ export async function GET(request: Request) {
           status: m.status || 'unread',
           delivery_status: m.delivery_status || 'saved_locally',
           delivery_method: m.delivery_method || 'none',
-          delivery_error: m.delivery_error || null,
+          delivery_error: m.delivery_error
+            ? 'Email delivery encountered an issue (see server logs).'
+            : null,
         })),
         totalCount,
         unreadCount,
@@ -105,11 +115,15 @@ export async function PATCH(request: Request) {
     )
   }
 
-  const isAuth = await verifyAdminAuth(request)
-  if (!isAuth) {
+  const auth = await verifyAdminMutationAuth(request)
+  if (!auth.authorized) {
     return Response.json(
-      trimApiResponse({ error: 'Unauthorized: Admin authentication required.' }),
-      { status: 401 },
+      trimApiResponse({
+        error: auth.csrfError
+          ? 'Forbidden: Invalid request origin.'
+          : 'Unauthorized: Admin authentication required.',
+      }),
+      { status: auth.csrfError ? 403 : 401 },
     )
   }
 
@@ -122,8 +136,14 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    const body = await request.json()
-    const { id, status } = body
+    const parsedBody = await readJsonBody<Record<string, unknown>>(request, 16 * 1024)
+    if (!parsedBody.valid) {
+      return Response.json(
+        trimApiResponse({ error: parsedBody.error }),
+        { status: parsedBody.status },
+      )
+    }
+    const { id, status } = parsedBody.data
 
     if (!id || typeof id !== 'string' || !ObjectId.isValid(id)) {
       return Response.json(
@@ -132,17 +152,24 @@ export async function PATCH(request: Request) {
       )
     }
 
-    if (!status || !['read', 'unread'].includes(status)) {
+    if (!status || typeof status !== 'string' || !['read', 'unread'].includes(status)) {
       return Response.json(
         trimApiResponse({ error: 'Invalid status. Must be "read" or "unread".' }),
         { status: 400 },
       )
     }
 
-    await db.collection('contact_messages').updateOne(
+    const updateRes = await db.collection('contact_messages').updateOne(
       { _id: new ObjectId(id) },
       { $set: { status, updated_at: new Date().toISOString() } },
     )
+
+    if (updateRes.matchedCount === 0) {
+      return Response.json(
+        trimApiResponse({ error: 'Message not found.' }),
+        { status: 404 },
+      )
+    }
 
     return Response.json(trimApiResponse({ success: true, status }))
   } catch (err) {
@@ -168,11 +195,15 @@ export async function DELETE(request: Request) {
     )
   }
 
-  const isAuth = await verifyAdminAuth(request)
-  if (!isAuth) {
+  const auth = await verifyAdminMutationAuth(request)
+  if (!auth.authorized) {
     return Response.json(
-      trimApiResponse({ error: 'Unauthorized: Admin authentication required.' }),
-      { status: 401 },
+      trimApiResponse({
+        error: auth.csrfError
+          ? 'Forbidden: Invalid request origin.'
+          : 'Unauthorized: Admin authentication required.',
+      }),
+      { status: auth.csrfError ? 403 : 401 },
     )
   }
 
@@ -195,7 +226,13 @@ export async function DELETE(request: Request) {
       )
     }
 
-    await db.collection('contact_messages').deleteOne({ _id: new ObjectId(id) })
+    const deleteRes = await db.collection('contact_messages').deleteOne({ _id: new ObjectId(id) })
+    if (deleteRes.deletedCount === 0) {
+      return Response.json(
+        trimApiResponse({ error: 'Message not found.' }),
+        { status: 404 },
+      )
+    }
 
     return Response.json(trimApiResponse({ success: true }))
   } catch (err) {
