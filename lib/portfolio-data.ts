@@ -634,6 +634,124 @@ export const projects: Project[] = [
     categories: ['IoT & Mobile', 'Academic'],
     status: 'Completed',
   },
+  {
+    id: 'itneg-english-nmt-thesis',
+    title: 'Itneg-to-English Neural Machine Translation (Thesis)',
+    subtitle:
+      'Development of a Neural Machine Translation Model for Itneg-to-English Translation in a Low-Resource Language Setting',
+    description:
+      'Undergraduate CS thesis at DMMMSU-SLUC building a reproducible low-resource Neural Machine Translation pipeline for Itneg (Tinggian) to English using cross-lingual transfer learning (NLLB-200 via Ilocano), leak-free native-validated splits, and SacreBLEU/chrF++ evaluation.',
+    overview:
+      'Itneg is an indigenous Northern Luzon Philippine language with scarce digital corpora and virtually no support in mainstream translation tools or LLMs. This undergraduate Computer Science thesis designs an auditable, reproducible low-resource Neural Machine Translation (NMT) pipeline that fine-tunes facebook/nllb-200-distilled-600M via Ilocano cross-lingual transfer (ilo_Latn → eng_Latn) against zero-shot and comparative multilingual Seq2Seq baselines on a provenance-tagged, group-split, native-speaker-validated Itneg-English parallel corpus, evaluated with SacreBLEU (BLEU, chrF++, TER) and human Adequacy/Fluency scoring, plus a lightweight local defense translator demo.',
+    year: 'Dec 2026 – Present',
+    image: '/images/projects/itneg-nmt-thesis.webp',
+    screenshots: [
+      {
+        src: '/images/projects/itneg-nmt-thesis.webp',
+        alt: 'Itneg-to-English Neural Machine Translation Thesis architecture and research pipeline overview',
+        caption: 'End-to-end low-resource NMT research architecture spanning corpus provenance, NLLB-200 cross-lingual transfer, SacreBLEU/chrF++ benchmarking, and local quantized inference.',
+        tag: 'Research Architecture',
+      },
+    ],
+    metrics: [
+      { value: 'NLLB-200', label: 'ilo_Latn Cross-Lingual Transfer' },
+      { value: 'BLEU · chrF++', label: 'SacreBLEU + TER + Human Eval' },
+      { value: 'LoRA / PEFT', label: 'Colab GPU + Local Quantized Demo' },
+      { value: 'Zero-Leakage', label: 'Native-Validated Gold Splits' },
+    ],
+    workflowTitle: 'Low-Resource NMT Research & Evaluation Pipeline',
+    technologies: [
+      'Python 3.13',
+      'PyTorch',
+      'Hugging Face Transformers',
+      'NLLB-200',
+      'PEFT (LoRA)',
+      'SentencePiece',
+      'SacreBLEU',
+      'Datasets',
+      'Gradio / FastAPI',
+    ],
+    detailedTech: [
+      { category: 'Language & Runtime', tech: 'Python 3.13, PyTorch' },
+      { category: 'NMT Backbone', tech: 'facebook/nllb-200-distilled-600M (ilo_Latn → eng_Latn)' },
+      { category: 'Fine-Tuning & Tokenization', tech: 'Hugging Face Transformers, PEFT (LoRA), SentencePiece' },
+      { category: 'Data Engineering', tech: 'Hugging Face Datasets, Pandas, Unicode NFC + Group Splits' },
+      { category: 'Evaluation Metrics', tech: 'SacreBLEU (BLEU, chrF++, TER) + Human Adequacy & Fluency (1–5)' },
+      { category: 'Compute & Inference', tech: 'Google Colab / Kaggle GPU Training + FP16/INT8 Local Inference' },
+      { category: 'Defense Interface', tech: 'Gradio / FastAPI Lightweight Side-by-Side Translator Demo' },
+    ],
+    workflow: [
+      { step: 'RRL & Corpus Curation', status: 'In Progress', desc: 'Synthesize 2022–2026 low-resource NMT literature and catalog provenance-tagged Itneg-English parallel texts.' },
+      { step: 'Leak-Free Gold Splits', status: 'Planned', desc: 'Apply Unicode NFC normalization, deduplication, and group-aware train/val/test splitting validated by native Itneg speakers.' },
+      { step: 'Comparative Fine-Tuning', status: 'Planned', desc: 'Train and compare Zero-Shot NLLB-200, fine-tuned NLLB-200 (ilo_Latn transfer), and a secondary multilingual Seq2Seq baseline.' },
+      { step: 'Benchmarking & Live Demo', status: 'Planned', desc: 'Log SacreBLEU (BLEU, chrF++, TER) + human evaluation scores and serve live side-by-side translation for thesis defense.' },
+    ],
+    architecture: [
+      {
+        layer: 'Provenance-Tagged Corpus Pipeline',
+        items: [
+          'Ingests public parallel sources (dictionaries, parallel texts) and native-speaker elicitations into normalized JSONL',
+          'Enforces Unicode NFC normalization, exact/near deduplication, and group/document-aware splitting',
+          'Freezes native-speaker-verified gold val/test splits strictly isolated from training data',
+        ],
+      },
+      {
+        layer: 'Comparative Transfer Learning',
+        items: [
+          'Baseline 0: Zero-shot facebook/nllb-200-distilled-600M (ilo_Latn → eng_Latn) establishing the evaluation floor',
+          'Primary Model: Fine-tuned NLLB-200 leveraging Northern Luzon Ilocano-Itneg cross-lingual transfer (LoRA/PEFT or full fine-tune)',
+          'Comparative Baseline 2: Secondary multilingual Seq2Seq model evaluated on identical splits and decoding settings',
+        ],
+      },
+      {
+        layer: 'Evaluation & Local Defense Demo',
+        items: [
+          'Reproducible SacreBLEU harness capturing BLEU, chrF++ (morphological fidelity), TER, and exact SacreBLEU signatures',
+          'Zero-DB versionable experiment tracking via runs/experiments.json and stratified human evaluation exports',
+          'Lightweight Gradio / FastAPI translator running FP16/INT8 inference locally with baseline vs. fine-tuned comparison',
+        ],
+      },
+    ],
+    features: [
+      {
+        title: '1. Indigenous Language Preservation Focus',
+        details: [
+          'Targets Itneg (Tinggian), an underrepresented Northern Luzon Philippine language absent from mainstream MT engines.',
+          'Documents dialect/variety scope, orthography conventions, and source provenance across every parallel sentence pair.',
+        ],
+      },
+      {
+        title: '2. Cross-Lingual Transfer via Closely Related Ilocano',
+        details: [
+          'Initializes NLLB-200 fine-tuning from ilo_Latn token embeddings to overcome extreme data scarcity and reduce overfitting.',
+          'Benchmarks improvements systematically against zero-shot NLLB-200 and a comparative multilingual baseline.',
+        ],
+      },
+      {
+        title: '3. Rigorous Automatic & Native-Speaker Evaluation',
+        details: [
+          'Pairs word-level BLEU with character n-gram chrF++ and TER to fairly measure agglutinative Philippine morphology.',
+          'Includes structured 1–5 Adequacy and Fluency human evaluation by native Itneg speakers.',
+        ],
+      },
+      {
+        title: '4. Reproducible Zero-DB Research & Defense Demo',
+        details: [
+          'Versionable JSONL corpus splits and runs/experiments.json audit trail with automated pytest anti-leakage checks.',
+          'One-command local Gradio/FastAPI interface letting thesis panelists compare live translations and verified metrics.',
+        ],
+      },
+    ],
+    security: [
+      'Strict zero train/val/test data leakage enforced via group-aware splitting and automated pytest checks',
+      'Zero unverified synthetic or back-translated sentences permitted inside frozen gold validation/test splits',
+      'Reproducible SacreBLEU signature logging and fixed random seeds across every comparative experiment run',
+      'Ethical handling of community linguistic sources with explicit provenance tracking and zero private informant PII in Git',
+    ],
+    role: 'Lead Researcher & ML/NLP Developer',
+    categories: ['AI Systems', 'Python', 'Academic'],
+    status: 'In Progress',
+  },
 ]
 
 export const stats = [
