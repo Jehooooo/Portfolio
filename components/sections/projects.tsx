@@ -146,22 +146,34 @@ export function Projects() {
         </Reveal>
       )}
 
-      {/* Symmetrical 2-Column Case Study Grid */}
+      {/* Symmetrical 2-Column Case Study Grid (trailing odd item spans full width with zero orphan gap) */}
       <div
         className={`mt-4 grid gap-4 ${
           gridProjects.length === 1 ? 'max-w-3xl' : 'md:grid-cols-2'
         }`}
       >
-        {gridProjects.map((project, i) => (
-          <Reveal key={project.id ?? project.title} delay={(i + 1) * 70} as="div">
-            <ProjectCard
-              project={project}
-              variant="default"
-              onSelect={(p) => openProjectModal(p, 'gallery')}
-              onPlayVideo={(p) => openProjectModal(p, 'video')}
-            />
-          </Reveal>
-        ))}
+        {gridProjects.map((project, i) => {
+          const isTrailingFullWidth =
+            gridProjects.length > 2 &&
+            gridProjects.length % 2 === 1 &&
+            i === gridProjects.length - 1
+
+          return (
+            <Reveal
+              key={project.id ?? project.title}
+              delay={(i + 1) * 70}
+              as="div"
+              className={isTrailingFullWidth ? 'md:col-span-2' : undefined}
+            >
+              <ProjectCard
+                project={project}
+                variant={isTrailingFullWidth ? 'spotlight' : 'default'}
+                onSelect={(p) => openProjectModal(p, 'gallery')}
+                onPlayVideo={(p) => openProjectModal(p, 'video')}
+              />
+            </Reveal>
+          )
+        })}
       </div>
 
       {/* Interactive Native <dialog> Project Case Study Modal */}
