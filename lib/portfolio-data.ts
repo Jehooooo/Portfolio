@@ -125,6 +125,175 @@ export type Project = {
 
 export const projects: Project[] = [
   {
+    id: 'bayanihan-hub',
+    title: 'Bayanihan Hub',
+    subtitle:
+      'Community Donation, Barter Exchange & Biometric Verification Platform for Local Barangays',
+    description:
+      'Full-stack mutual-aid platform enabling neighbors to donate surplus goods, propose fair item swaps, post urgent requests, verify identity with Philippine IDs & facial biometrics, and query a live MySQL-backed AI assistant.',
+    overview:
+      'Bringing the Filipino spirit of Bayanihan online, Bayanihan Hub connects local community members across barangays to share unused household items, fulfill urgent community requests, and execute safe item-for-item barter exchanges. Built on React 19, TypeScript, Tailwind CSS v4, Python FastAPI, and a 49-table normalized MySQL 8.4 schema, it integrates live geolocation mapping (Google Maps / Leaflet), real-time neighbor messaging, a 5-step Philippine government ID + facial biometric onboarding engine, and a Gemini-powered Community AI Assistant connected to live database metrics.',
+    year: 'Nov 2026',
+    featured: true,
+    image: '/images/projects/bayanihan-home.webp',
+    video: '/videos/bayanihan-hub-demo.mp4',
+    videoLabel: 'Platform Walkthrough (0:21)',
+    screenshots: [
+      {
+        src: '/images/projects/bayanihan-home.webp',
+        alt: 'Bayanihan Hub hero landing page showing donation card and community impact metrics',
+        caption: 'Community-first landing experience highlighting verified local donations, zero-waste sharing, and live platform trust metrics.',
+        tag: 'Landing',
+      },
+      {
+        src: '/images/projects/bayanihan-browse.webp',
+        alt: 'Bayanihan Hub Browse Available Items screen with category, condition, and distance filters',
+        caption: 'Multi-faceted discovery feed filtering active donations and requests by category, condition, distance radius, and recency.',
+        tag: 'Item Discovery',
+      },
+      {
+        src: '/images/projects/bayanihan-biometric.webp',
+        alt: 'Bayanihan Hub 5-step account creation and Philippine ID biometric verification flow',
+        caption: '5-step neighbor onboarding pipeline supporting 16 valid Philippine government IDs and facial biometric cross-verification.',
+        tag: 'Biometric KYC',
+      },
+      {
+        src: '/images/projects/bayanihan-ai.webp',
+        alt: 'Bayanihan AI Assistant chat overlay querying live MySQL community data',
+        caption: 'Built-in Bayanihan AI Community Assistant powered by Google Gemini and live MySQL database statistics.',
+        tag: 'AI Assistant',
+      },
+    ],
+    metrics: [
+      { value: '49 Tables', label: '3NF MySQL 8.4 Schema' },
+      { value: '16 PH IDs', label: 'Facial Biometric KYC' },
+      { value: 'Live Maps', label: 'Google Maps & Leaflet' },
+      { value: 'Gemini AI', label: 'Live MySQL Assistant' },
+    ],
+    workflowTitle: 'Verified Community Donation & Exchange Workflow',
+    technologies: [
+      'React 19',
+      'TypeScript',
+      'Vite',
+      'Tailwind CSS v4',
+      'Zustand',
+      'TanStack Query',
+      'Python (FastAPI)',
+      'SQLAlchemy 2.0',
+      'MySQL 8.4',
+      'Google Maps API',
+      'Google Gemini AI',
+    ],
+    detailedTech: [
+      { category: 'Frontend', tech: 'React 19 + TypeScript + Vite 8' },
+      { category: 'Styling & Charts', tech: 'Tailwind CSS v4, Lucide React, Recharts' },
+      { category: 'State & Data', tech: 'Zustand, TanStack React Query, React Hook Form + Zod' },
+      { category: 'Maps & Location', tech: 'Google Maps JS API, Leaflet & MapLibre GL' },
+      { category: 'Backend API', tech: 'Python FastAPI + Uvicorn + Pydantic v2' },
+      { category: 'Database & ORM', tech: 'MySQL 8.4 (49-table 3NF) + SQLAlchemy 2.0 / PyMySQL' },
+      { category: 'Biometric Engine', tech: 'Custom Python Biometric Matcher (Pluggable AWS/GCP Vision)' },
+      { category: 'AI & Security', tech: 'Google Gemini SDK, Bcrypt, SlowAPI Rate Limiting' },
+    ],
+    workflow: [
+      { step: 'Biometric KYC Onboarding', status: 'Verified', desc: 'Neighbors register with barangay details, select from 16 valid Philippine IDs, and pass facial selfie cross-check.' },
+      { step: 'Geo-Tagged Posting', status: 'Listed', desc: 'Users post donations, barter listings, or urgent requests with photos and interactive live map coordinates.' },
+      { step: 'Direct Chat & Swap Offers', status: 'In Exchange', desc: 'Neighbors coordinate safe local pickups via direct messaging and structured item-to-item exchange proposals.' },
+      { step: 'Trust Ratings & Moderation', status: 'Completed', desc: 'Completed handoffs build community trust scores under an Admin Dashboard overseeing reports and approvals.' },
+    ],
+    architecture: [
+      {
+        layer: 'React 19 Feature Modules',
+        items: [
+          'Feature-sliced SPA (landing, auth, items, requests, exchange, messaging, profile, admin)',
+          'Zustand global stores paired with TanStack Query caching and Zod schema validation',
+          'Interactive live-location picker using browser Geolocation + Google Maps / Leaflet',
+        ],
+      },
+      {
+        layer: 'FastAPI & Biometric Verification',
+        items: [
+          'High-performance async Python FastAPI backend with OpenAPI/Swagger docs',
+          'Biometric verification engine comparing 16 Philippine ID documents against live selfies with liveness & expiry checks',
+          'Pluggable provider architecture supporting Core Engine, AWS Rekognition, and Google Cloud Vision',
+        ],
+      },
+      {
+        layer: '3NF MySQL & Community AI',
+        items: [
+          'Normalized 49-table MySQL 8.4 schema backing listings, exchanges, messaging, reports, and verifications',
+          'Bayanihan AI Assistant combining Google Gemini with live SQL statistics for neighborhood guidance',
+          'Admin moderation suite managing user approvals, flagged content, and audit logs',
+        ],
+      },
+    ],
+    databaseSchema: [
+      {
+        tableName: 'users & verifications',
+        description: 'Community accounts, masked Philippine ID metadata, biometric match status, and roles.',
+        columns: ['id', 'full_name', 'email', 'password_hash', 'barangay', 'verified', 'id_type', 'role'],
+      },
+      {
+        tableName: 'items',
+        description: 'Geo-tagged donation and barter listings with condition, category, and photos.',
+        columns: ['id', 'user_id', 'title', 'category', 'condition', 'listing_type', 'latitude', 'longitude', 'status'],
+      },
+      {
+        tableName: 'requests & exchanges',
+        description: 'Urgent community assistance requests and structured item-to-item swap offers.',
+        columns: ['id', 'requester_id', 'item_id', 'offered_item_id', 'urgency', 'status', 'created_at'],
+      },
+      {
+        tableName: 'conversations & messages',
+        description: 'Direct neighbor-to-neighbor messaging threads with read receipts and actions.',
+        columns: ['id', 'conversation_id', 'sender_id', 'receiver_id', 'content', 'is_read', 'created_at'],
+      },
+      {
+        tableName: 'reports & notifications',
+        description: 'Community safety flags, saved favorites, and real-time activity alerts.',
+        columns: ['id', 'reporter_id', 'target_id', 'reason', 'status', 'notification_type', 'created_at'],
+      },
+    ],
+    features: [
+      {
+        title: '1. Donations, Barter Exchanges & Urgent Requests',
+        details: [
+          'Unified catalog supporting free giveaways, structured item-for-item swap proposals, and community assistance calls.',
+          'Category, item condition, distance radius, and recency filtering with saved favorites.',
+        ],
+      },
+      {
+        title: '2. 5-Step Philippine ID & Facial Biometric KYC',
+        details: [
+          'Validates 16 official Philippine government IDs with legal name token matching, expiration verification, and clarity checks.',
+          'Cross-compares ID document portrait against live selfie with automatic sensitive ID number masking.',
+        ],
+      },
+      {
+        title: '3. Live Geolocation Mapping & Direct Messaging',
+        details: [
+          'Interactive map-click pin selection and browser geolocation for accurate barangay pickup radius.',
+          'Built-in messaging threads, notifications, and trust ratings for safe local handoffs.',
+        ],
+      },
+      {
+        title: '4. Bayanihan AI Assistant & Admin Command Panel',
+        details: [
+          'Gemini-powered chatbot answering community questions using live MySQL platform statistics.',
+          'Full Admin panel for neighbor approval workflows, content moderation, and safety reports.',
+        ],
+      },
+    ],
+    security: [
+      'Bcrypt password hashing with zero-downtime re-hashing and anti-bot honeypot registration guard',
+      'SlowAPI request rate limiting on authentication and sensitive verification endpoints',
+      'Automatic masking of sensitive government ID numbers (mask_id_number) prior to storage/display',
+      'Hardened HTTP response headers (nosniff, X-Frame-Options, HSTS) and strict Pydantic/Zod input validation',
+    ],
+    role: 'Lead Full-Stack Developer',
+    categories: ['Full-Stack Web', 'AI Systems'],
+    status: 'Completed',
+  },
+  {
     id: 'dmmmsu-disaster-system',
     title: 'DMMMSU Disaster/Emergency Reports Management System',
     subtitle:
@@ -134,7 +303,6 @@ export const projects: Project[] = [
     overview:
       'The DMMMSU-SLUC Disaster/Emergency Incident Reports Management System replaces manual, paper-based incident logging across campus grounds with an automated full-stack workflow. When emergencies or safety hazards occur (severe weather damage, electrical issues, fire hazards, or facility accidents), staff log reports immediately while administrators triage severity, transition statuses from Pending to Solved, analyze weekly and monthly trends, and export standardized PDF audit documentation.',
     year: 'Apr 2026',
-    featured: true,
     image: '/images/dmmmsu-incident.png',
     video: '/videos/0809.mp4',
     videoLabel: 'Full System Demo (1:41)',
@@ -464,174 +632,6 @@ export const projects: Project[] = [
     ],
     role: 'Lead Developer, Firmware Engineer & Mobile Architect',
     categories: ['IoT & Mobile', 'Academic'],
-    status: 'Completed',
-  },
-  {
-    id: 'bayanihan-hub',
-    title: 'Bayanihan Hub',
-    subtitle:
-      'Community Donation, Barter Exchange & Biometric Verification Platform for Local Barangays',
-    description:
-      'Full-stack mutual-aid platform enabling neighbors to donate surplus goods, propose fair item swaps, post urgent requests, verify identity with Philippine IDs & facial biometrics, and query a live MySQL-backed AI assistant.',
-    overview:
-      'Bringing the Filipino spirit of Bayanihan online, Bayanihan Hub connects local community members across barangays to share unused household items, fulfill urgent community requests, and execute safe item-for-item barter exchanges. Built on React 19, TypeScript, Tailwind CSS v4, Python FastAPI, and a 49-table normalized MySQL 8.4 schema, it integrates live geolocation mapping (Google Maps / Leaflet), real-time neighbor messaging, a 5-step Philippine government ID + facial biometric onboarding engine, and a Gemini-powered Community AI Assistant connected to live database metrics.',
-    year: 'Nov 2026',
-    image: '/images/projects/bayanihan-home.webp',
-    video: '/videos/bayanihan-hub-demo.mp4',
-    videoLabel: 'Platform Walkthrough (0:21)',
-    screenshots: [
-      {
-        src: '/images/projects/bayanihan-home.webp',
-        alt: 'Bayanihan Hub hero landing page showing donation card and community impact metrics',
-        caption: 'Community-first landing experience highlighting verified local donations, zero-waste sharing, and live platform trust metrics.',
-        tag: 'Landing',
-      },
-      {
-        src: '/images/projects/bayanihan-browse.webp',
-        alt: 'Bayanihan Hub Browse Available Items screen with category, condition, and distance filters',
-        caption: 'Multi-faceted discovery feed filtering active donations and requests by category, condition, distance radius, and recency.',
-        tag: 'Item Discovery',
-      },
-      {
-        src: '/images/projects/bayanihan-biometric.webp',
-        alt: 'Bayanihan Hub 5-step account creation and Philippine ID biometric verification flow',
-        caption: '5-step neighbor onboarding pipeline supporting 16 valid Philippine government IDs and facial biometric cross-verification.',
-        tag: 'Biometric KYC',
-      },
-      {
-        src: '/images/projects/bayanihan-ai.webp',
-        alt: 'Bayanihan AI Assistant chat overlay querying live MySQL community data',
-        caption: 'Built-in Bayanihan AI Community Assistant powered by Google Gemini and live MySQL database statistics.',
-        tag: 'AI Assistant',
-      },
-    ],
-    metrics: [
-      { value: '49 Tables', label: '3NF MySQL 8.4 Schema' },
-      { value: '16 PH IDs', label: 'Facial Biometric KYC' },
-      { value: 'Live Maps', label: 'Google Maps & Leaflet' },
-      { value: 'Gemini AI', label: 'Live MySQL Assistant' },
-    ],
-    workflowTitle: 'Verified Community Donation & Exchange Workflow',
-    technologies: [
-      'React 19',
-      'TypeScript',
-      'Vite',
-      'Tailwind CSS v4',
-      'Zustand',
-      'TanStack Query',
-      'Python (FastAPI)',
-      'SQLAlchemy 2.0',
-      'MySQL 8.4',
-      'Google Maps API',
-      'Google Gemini AI',
-    ],
-    detailedTech: [
-      { category: 'Frontend', tech: 'React 19 + TypeScript + Vite 8' },
-      { category: 'Styling & Charts', tech: 'Tailwind CSS v4, Lucide React, Recharts' },
-      { category: 'State & Data', tech: 'Zustand, TanStack React Query, React Hook Form + Zod' },
-      { category: 'Maps & Location', tech: 'Google Maps JS API, Leaflet & MapLibre GL' },
-      { category: 'Backend API', tech: 'Python FastAPI + Uvicorn + Pydantic v2' },
-      { category: 'Database & ORM', tech: 'MySQL 8.4 (49-table 3NF) + SQLAlchemy 2.0 / PyMySQL' },
-      { category: 'Biometric Engine', tech: 'Custom Python Biometric Matcher (Pluggable AWS/GCP Vision)' },
-      { category: 'AI & Security', tech: 'Google Gemini SDK, Bcrypt, SlowAPI Rate Limiting' },
-    ],
-    workflow: [
-      { step: 'Biometric KYC Onboarding', status: 'Verified', desc: 'Neighbors register with barangay details, select from 16 valid Philippine IDs, and pass facial selfie cross-check.' },
-      { step: 'Geo-Tagged Posting', status: 'Listed', desc: 'Users post donations, barter listings, or urgent requests with photos and interactive live map coordinates.' },
-      { step: 'Direct Chat & Swap Offers', status: 'In Exchange', desc: 'Neighbors coordinate safe local pickups via direct messaging and structured item-to-item exchange proposals.' },
-      { step: 'Trust Ratings & Moderation', status: 'Completed', desc: 'Completed handoffs build community trust scores under an Admin Dashboard overseeing reports and approvals.' },
-    ],
-    architecture: [
-      {
-        layer: 'React 19 Feature Modules',
-        items: [
-          'Feature-sliced SPA (landing, auth, items, requests, exchange, messaging, profile, admin)',
-          'Zustand global stores paired with TanStack Query caching and Zod schema validation',
-          'Interactive live-location picker using browser Geolocation + Google Maps / Leaflet',
-        ],
-      },
-      {
-        layer: 'FastAPI & Biometric Verification',
-        items: [
-          'High-performance async Python FastAPI backend with OpenAPI/Swagger docs',
-          'Biometric verification engine comparing 16 Philippine ID documents against live selfies with liveness & expiry checks',
-          'Pluggable provider architecture supporting Core Engine, AWS Rekognition, and Google Cloud Vision',
-        ],
-      },
-      {
-        layer: '3NF MySQL & Community AI',
-        items: [
-          'Normalized 49-table MySQL 8.4 schema backing listings, exchanges, messaging, reports, and verifications',
-          'Bayanihan AI Assistant combining Google Gemini with live SQL statistics for neighborhood guidance',
-          'Admin moderation suite managing user approvals, flagged content, and audit logs',
-        ],
-      },
-    ],
-    databaseSchema: [
-      {
-        tableName: 'users & verifications',
-        description: 'Community accounts, masked Philippine ID metadata, biometric match status, and roles.',
-        columns: ['id', 'full_name', 'email', 'password_hash', 'barangay', 'verified', 'id_type', 'role'],
-      },
-      {
-        tableName: 'items',
-        description: 'Geo-tagged donation and barter listings with condition, category, and photos.',
-        columns: ['id', 'user_id', 'title', 'category', 'condition', 'listing_type', 'latitude', 'longitude', 'status'],
-      },
-      {
-        tableName: 'requests & exchanges',
-        description: 'Urgent community assistance requests and structured item-to-item swap offers.',
-        columns: ['id', 'requester_id', 'item_id', 'offered_item_id', 'urgency', 'status', 'created_at'],
-      },
-      {
-        tableName: 'conversations & messages',
-        description: 'Direct neighbor-to-neighbor messaging threads with read receipts and actions.',
-        columns: ['id', 'conversation_id', 'sender_id', 'receiver_id', 'content', 'is_read', 'created_at'],
-      },
-      {
-        tableName: 'reports & notifications',
-        description: 'Community safety flags, saved favorites, and real-time activity alerts.',
-        columns: ['id', 'reporter_id', 'target_id', 'reason', 'status', 'notification_type', 'created_at'],
-      },
-    ],
-    features: [
-      {
-        title: '1. Donations, Barter Exchanges & Urgent Requests',
-        details: [
-          'Unified catalog supporting free giveaways, structured item-for-item swap proposals, and community assistance calls.',
-          'Category, item condition, distance radius, and recency filtering with saved favorites.',
-        ],
-      },
-      {
-        title: '2. 5-Step Philippine ID & Facial Biometric KYC',
-        details: [
-          'Validates 16 official Philippine government IDs with legal name token matching, expiration verification, and clarity checks.',
-          'Cross-compares ID document portrait against live selfie with automatic sensitive ID number masking.',
-        ],
-      },
-      {
-        title: '3. Live Geolocation Mapping & Direct Messaging',
-        details: [
-          'Interactive map-click pin selection and browser geolocation for accurate barangay pickup radius.',
-          'Built-in messaging threads, notifications, and trust ratings for safe local handoffs.',
-        ],
-      },
-      {
-        title: '4. Bayanihan AI Assistant & Admin Command Panel',
-        details: [
-          'Gemini-powered chatbot answering community questions using live MySQL platform statistics.',
-          'Full Admin panel for neighbor approval workflows, content moderation, and safety reports.',
-        ],
-      },
-    ],
-    security: [
-      'Bcrypt password hashing with zero-downtime re-hashing and anti-bot honeypot registration guard',
-      'SlowAPI request rate limiting on authentication and sensitive verification endpoints',
-      'Automatic masking of sensitive government ID numbers (mask_id_number) prior to storage/display',
-      'Hardened HTTP response headers (nosniff, X-Frame-Options, HSTS) and strict Pydantic/Zod input validation',
-    ],
-    role: 'Lead Full-Stack Developer',
-    categories: ['Full-Stack Web', 'AI Systems'],
     status: 'Completed',
   },
 ]
