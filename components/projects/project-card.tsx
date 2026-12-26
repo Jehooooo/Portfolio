@@ -2,7 +2,6 @@
 
 import Image from 'next/image'
 import { ArrowUpRight, Film, ImageOff, Images, Play } from 'lucide-react'
-import { GithubIcon } from '@/components/shared/brand-icons'
 import { cn } from '@/lib/utils'
 import type { Project } from '@/lib/portfolio-data'
 
@@ -162,7 +161,7 @@ export function ProjectCard({
       >
         <div>
           <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
-            <span>{project.categories.join(' â€¢ ')}</span>
+            <span>{project.categories.join(' • ')}</span>
           </div>
 
           <h3
@@ -245,20 +244,6 @@ export function ProjectCard({
           >
             Explore Case Study <ArrowUpRight size={14} />
           </button>
-
-          {project.githubUrl && (
-            <div className="flex items-center gap-2">
-              <a
-                href={project.githubUrl}
-                target="_blank"
-                rel="noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="inline-flex items-center gap-1 rounded-lg border border-border bg-accent/60 px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent"
-              >
-                <GithubIcon size={13} /> Code
-              </a>
-            </div>
-          )}
         </div>
       </div>
     </article>
