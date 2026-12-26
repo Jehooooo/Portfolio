@@ -175,7 +175,7 @@
 }
 }
 
-/* â”€â”€ Light mode overrides â”€â”€ */
+/* ── Light mode overrides ── */
 :root:not(.dark) .glass {
     background: rgba(249, 240, 224, 0.78);
     border: 1px solid rgba(60, 45, 30, 0.13);
@@ -383,7 +383,7 @@
   }
 }
 
-/* â”€â”€ AI Chat Widget â”€â”€ */
+/* ── AI Chat Widget ── */
 
 /* AI Chat Widget */
 
