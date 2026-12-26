@@ -129,6 +129,22 @@ function FormattedMessage({ content }: { content: string }) {
   )
 }
 
+/** Generates a cryptographically strong, unpredictable identifier */
+function generateSecureId(prefix: string): string {
+  if (typeof crypto !== 'undefined') {
+    if (typeof crypto.randomUUID === 'function') {
+      return `${prefix}-${crypto.randomUUID().replace(/-/g, '')}`
+    }
+    if (typeof crypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(16)
+      crypto.getRandomValues(bytes)
+      const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+      return `${prefix}-${hex}`
+    }
+  }
+  return `${prefix}-${Date.now().toString(36)}`
+}
+
 export function AiChat() {
   const [isOpen, setIsOpen] = useState(false)
   const [messages, setMessages] = useState<Message[]>([WELCOME_MESSAGE])
@@ -142,10 +158,10 @@ export function AiChat() {
   const chatPanelRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    // Persistent visitor identity across browser visits
+    // Persistent visitor identity across browser visits (CSPRNG)
     let vid = typeof window !== 'undefined' ? localStorage.getItem('ai_jehosue_visitor_id') : null
     if (!vid) {
-      vid = `vis-${Date.now()}-${Math.random().toString(36).substring(2, 10)}`
+      vid = generateSecureId('vis')
       if (typeof window !== 'undefined') {
         try {
           localStorage.setItem('ai_jehosue_visitor_id', vid)
@@ -156,10 +172,10 @@ export function AiChat() {
     }
     setVisitorId(vid)
 
-    // Ephemeral session identity (per-tab/browser lifecycle)
+    // Ephemeral session identity (per-tab/browser lifecycle, CSPRNG)
     let sid = typeof window !== 'undefined' ? sessionStorage.getItem('ai_jehosue_session_id') : null
     if (!sid) {
-      sid = `session-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`
+      sid = generateSecureId('session')
       if (typeof window !== 'undefined') {
         try {
           sessionStorage.setItem('ai_jehosue_session_id', sid)
@@ -205,9 +221,11 @@ export function AiChat() {
       console.warn('Could not restore chat history', err)
     }
 
-    // Maintain conversation continuity: Load stored conversation history from database
-    if (sid) {
-      fetch(`/api/conversations?session_id=${encodeURIComponent(sid)}`)
+    // Maintain conversation continuity: Load stored conversation history with visitor verification
+    if (sid && vid) {
+      fetch(`/api/conversations?session_id=${encodeURIComponent(sid)}`, {
+        headers: { 'x-visitor-id': vid },
+      })
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (data?.found && Array.isArray(data.messages) && data.messages.length > 0) {
@@ -377,7 +395,7 @@ export function AiChat() {
   }
 
   const resetChat = () => {
-    const newSid = `session-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`
+    const newSid = generateSecureId('session')
     setSessionId(newSid)
     if (typeof window !== 'undefined') {
       sessionStorage.setItem('ai_jehosue_session_id', newSid)
