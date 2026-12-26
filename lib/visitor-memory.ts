@@ -1,5 +1,5 @@
 import { getDatabase } from './mongodb'
-import { ObjectId } from 'mongodb'
+import { sanitizeVisitorPrompt } from './security'
 
 export interface VisitorMemory {
   _id?: string
@@ -228,24 +228,31 @@ export function formatVisitorContextForPrompt(
   const lines: string[] = []
 
   // Identity
-  const name = profile?.display_name || memories.find((m) => m.key === 'name')?.value
+  const rawName = profile?.display_name || memories.find((m) => m.key === 'name')?.value
+  const name = rawName ? sanitizeVisitorPrompt(rawName).slice(0, 80) : ''
   if (name) {
     lines.push(`- Recognized Visitor Name: ${name}`)
   }
 
   // Relationship
-  const relationship =
+  const rawRelationship =
     profile?.relationship ||
     memories.find((m) => m.key === 'relationship_to_jeho')?.value
+  const relationship = rawRelationship ? sanitizeVisitorPrompt(rawRelationship).slice(0, 100) : ''
   if (relationship) {
     lines.push(`- Explicit Relationship to Jeho: ${relationship}`)
   }
 
   // Interests
-  const interests = new Set<string>(profile?.key_interests || [])
+  const interests = new Set<string>()
+  for (const item of profile?.key_interests || []) {
+    const clean = sanitizeVisitorPrompt(item).slice(0, 60)
+    if (clean) interests.add(clean)
+  }
   for (const m of memories) {
     if (m.memory_type === 'interest') {
-      interests.add(m.value)
+      const clean = sanitizeVisitorPrompt(m.value).slice(0, 60)
+      if (clean) interests.add(clean)
     }
   }
   if (interests.size > 0) {
@@ -255,7 +262,10 @@ export function formatVisitorContextForPrompt(
   // Background / Occupation / School
   const bgMem = memories.find((m) => m.memory_type === 'background')
   if (bgMem) {
-    lines.push(`- Background: ${bgMem.value}`)
+    const cleanBg = sanitizeVisitorPrompt(bgMem.value).slice(0, 200)
+    if (cleanBg) {
+      lines.push(`- Background: ${cleanBg}`)
+    }
   }
 
   if (lines.length === 0) {
