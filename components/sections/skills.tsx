@@ -40,6 +40,10 @@ const row1Skills: SkillItem[] = [
     iconUrl: 'https://cdn.simpleicons.org/flask',
     darkInvert: true,
   },
+  {
+    name: 'PyTorch',
+    iconUrl: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/pytorch/pytorch-original.svg',
+  },
 ]
 
 const row2Skills: SkillItem[] = [
@@ -64,6 +68,18 @@ const row2Skills: SkillItem[] = [
     name: 'Vercel',
     iconUrl: 'https://cdn.simpleicons.org/vercel',
     darkInvert: true,
+  },
+  {
+    name: 'VS Code',
+    iconUrl: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vscode/vscode-original.svg',
+  },
+  {
+    name: 'Antigravity',
+    iconUrl: '/icons/antigravity.svg',
+  },
+  {
+    name: 'PyCharm',
+    iconUrl: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/pycharm/pycharm-original.svg',
   },
   {
     name: 'Photoshop',
