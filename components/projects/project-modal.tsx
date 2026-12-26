@@ -605,7 +605,11 @@ export function ProjectModal({
 
             {/* High-Impact Engineering Metrics Strip */}
             {project.metrics && project.metrics.length > 0 && (
-              <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div
+                className={`mb-8 grid grid-cols-2 gap-3 ${
+                  project.metrics.length > 2 ? 'sm:grid-cols-4' : ''
+                }`}
+              >
                 {project.metrics.map((metric) => (
                   <div
                     key={metric.label}
