@@ -1,11 +1,17 @@
 /**
  * Unified Security Utilities for Next.js API Routes & Components
- * Covers: Input Validation, Content Escaping, Payload Size & Content-Type Restriction, Response Trimming
+ * Covers: Input Validation, Content Escaping, Actual Payload Byte-Size Enforcement,
+ * CSRF Same-Origin Checks, Server-Signed Contact Challenges, HMAC Admin Sessions,
+ * Response Trimming, and Prompt Injection Sanitization.
  */
+import crypto from 'crypto'
+
+export const ADMIN_SESSION_TTL_MS = 24 * 60 * 60 * 1000 // 24 hours
+export const CONTACT_CHALLENGE_MIN_AGE_MS = 1200 // 1.2s minimum human interaction time
+export const CONTACT_CHALLENGE_MAX_AGE_MS = 15 * 60 * 1000 // 15 minutes expiration
 
 /**
- * 15. Escape User Content
- * Converts sensitive HTML characters to safe HTML entities to prevent XSS / injection.
+ * Escapes HTML special characters to prevent XSS / HTML injection.
  */
 export function escapeHtml(unsafe: string): string {
   if (!unsafe || typeof unsafe !== 'string') return ''
@@ -19,7 +25,34 @@ export function escapeHtml(unsafe: string): string {
 }
 
 /**
- * 14. Validate & Sanitize General Input
+ * Strips CR/LF and control characters from values placed into email headers (From, Subject, Reply-To).
+ */
+export function sanitizeEmailHeader(value: string, maxLength = 120): string {
+  if (!value || typeof value !== 'string') return ''
+  return value
+    .replace(/[\r\n\x00-\x1F\x7F"<>]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLength)
+}
+
+/**
+ * Safely parses a bounded positive integer query parameter (never returns NaN).
+ */
+export function parsePositiveInt(
+  raw: string | null | undefined,
+  fallback: number,
+  min: number,
+  max: number,
+): number {
+  if (!raw) return fallback
+  const parsed = Number.parseInt(raw, 10)
+  if (!Number.isFinite(parsed) || Number.isNaN(parsed)) return fallback
+  return Math.min(Math.max(parsed, min), max)
+}
+
+/**
+ * General input string validation & control-character stripping.
  */
 export interface ValidationRules {
   required?: boolean
@@ -44,7 +77,6 @@ export function validateString(
     return { valid: false, sanitized: '', error: 'Input must be a valid string.' }
   }
 
-  // Trim and strip null bytes / non-printable control characters (except newline, tab, carriage return)
   const sanitized = input
     .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
     .trim()
@@ -81,7 +113,7 @@ export function validateString(
 }
 
 /**
- * Validates session_id format (safe alphanumeric + hyphens/underscores only)
+ * Validates session_id format (safe alphanumeric + hyphens/underscores only).
  */
 export function validateSessionId(id: unknown): string {
   if (!id || typeof id !== 'string') {
@@ -92,7 +124,7 @@ export function validateSessionId(id: unknown): string {
 }
 
 /**
- * Validates visitor_id format (safe alphanumeric + hyphens/underscores only)
+ * Validates visitor_id format (safe alphanumeric + hyphens/underscores only).
  */
 export function validateVisitorId(id: unknown): string {
   if (!id || typeof id !== 'string') {
@@ -103,14 +135,12 @@ export function validateVisitorId(id: unknown): string {
 }
 
 /**
- * 16. Restrict File Uploads & Validate Request Headers
- * Rejects unexpected content types (e.g. multipart file uploads) and oversized payloads.
+ * Restricts file uploads & validates Content-Type + Content-Length headers.
  */
 export function validateRequestHeaders(
   req: Request,
-  maxSizeBytes: number = 256 * 1024, // default 256 KB
+  maxSizeBytes: number = 256 * 1024,
 ): { valid: boolean; status?: number; error?: string } {
-  // Check Content-Type
   const contentType = req.headers.get('content-type') || ''
   if (!contentType.toLowerCase().includes('application/json')) {
     return {
@@ -120,11 +150,10 @@ export function validateRequestHeaders(
     }
   }
 
-  // Check Content-Length (if present)
   const contentLengthHeader = req.headers.get('content-length')
   if (contentLengthHeader) {
-    const contentLength = parseInt(contentLengthHeader, 10)
-    if (!isNaN(contentLength) && contentLength > maxSizeBytes) {
+    const contentLength = Number.parseInt(contentLengthHeader, 10)
+    if (!Number.isNaN(contentLength) && contentLength > maxSizeBytes) {
       return {
         valid: false,
         status: 413,
@@ -137,8 +166,88 @@ export function validateRequestHeaders(
 }
 
 /**
- * 17. Trim API Responses
- * Strips internal stack traces, private keys, database metadata, and trims whitespace.
+ * Reads and parses a JSON request body while strictly enforcing the actual UTF-8 byte limit
+ * (protects against chunked Transfer-Encoding requests that omit Content-Length).
+ */
+export async function readJsonBody<T = Record<string, unknown>>(
+  req: Request,
+  maxSizeBytes: number = 64 * 1024,
+  options: { optional?: boolean } = {},
+): Promise<{ valid: true; data: T } | { valid: false; status: number; error: string }> {
+  try {
+    const rawText = await req.text()
+    const byteLength = Buffer.byteLength(rawText, 'utf8')
+    if (byteLength > maxSizeBytes) {
+      return {
+        valid: false,
+        status: 413,
+        error: `Payload Too Large: Request body exceeds the maximum permitted limit (${Math.round(maxSizeBytes / 1024)} KB).`,
+      }
+    }
+
+    if (!rawText.trim()) {
+      if (options.optional) {
+        return { valid: true, data: {} as T }
+      }
+      return { valid: false, status: 400, error: 'Request body cannot be empty.' }
+    }
+
+    const parsed = JSON.parse(rawText)
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { valid: false, status: 400, error: 'Expected a JSON object payload.' }
+    }
+
+    return { valid: true, data: parsed as T }
+  } catch {
+    return { valid: false, status: 400, error: 'Malformed JSON payload.' }
+  }
+}
+
+/**
+ * Verifies same-origin for CSRF protection on state-changing browser requests.
+ * Rejects cross-site requests based on Sec-Fetch-Site, Origin, or Referer headers.
+ */
+export function verifySameOrigin(req: Request): boolean {
+  const secFetchSite = (req.headers.get('sec-fetch-site') || '').toLowerCase().trim()
+  // Reject cross-site and sibling-subdomain same-site requests on shared hosts (e.g. *.vercel.app)
+  if (secFetchSite && !['same-origin', 'none'].includes(secFetchSite)) {
+    return false
+  }
+
+  const host = (req.headers.get('x-forwarded-host') || req.headers.get('host') || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase()
+
+  const origin = (req.headers.get('origin') || '').trim()
+  if (origin) {
+    // Reject opaque "null" origins from sandboxed iframes or data: URLs
+    if (origin.toLowerCase() === 'null') return false
+    try {
+      const originHost = new URL(origin).host.toLowerCase()
+      return Boolean(host && originHost === host)
+    } catch {
+      return false
+    }
+  }
+
+  const referer = (req.headers.get('referer') || '').trim()
+  if (referer) {
+    try {
+      const refererHost = new URL(referer).host.toLowerCase()
+      return Boolean(host && refererHost === host)
+    } catch {
+      return false
+    }
+  }
+
+  // If neither Origin nor Referer is present on a cookie-authenticated browser mutation,
+  // allow only if explicitly same-origin or direct user-initiated ('none').
+  return secFetchSite === 'same-origin' || secFetchSite === 'none'
+}
+
+/**
+ * Strips internal metadata, credentials, stack traces, and trims string values from API responses.
  */
 export function trimApiResponse<T>(data: T): T {
   if (typeof data === 'string') {
@@ -154,12 +263,12 @@ export function trimApiResponse<T>(data: T): T {
       'token',
       'api_key',
       'apiKey',
-      'database',
       'connection_string',
       'internal_error',
       'stack',
       '__v',
       '_internal',
+      'client_ip',
     ])
 
     const trimmed: Record<string, unknown> = {}
@@ -174,8 +283,7 @@ export function trimApiResponse<T>(data: T): T {
 }
 
 /**
- * Escapes characters with special meaning in Regular Expressions
- * Prevents ReDoS (Regular Expression Denial of Service) in database queries and RegExp.
+ * Escapes characters with special meaning in Regular Expressions to prevent ReDoS.
  */
 export function escapeRegex(unsafe: string): string {
   if (!unsafe || typeof unsafe !== 'string') return ''
@@ -183,88 +291,183 @@ export function escapeRegex(unsafe: string): string {
 }
 
 /**
- * Constant-time string comparison using SHA-256 digests
- * Completely eliminates timing side-channel attacks for secret/password verification.
+ * Constant-time string comparison using SHA-256 digests.
  */
 export function timingSafeCompare(a: string, b: string): boolean {
   if (typeof a !== 'string' || typeof b !== 'string') return false
   if (a.length === 0 || b.length === 0) return false
 
-  try {
-    const crypto = require('crypto')
-    const hashA = crypto.createHash('sha256').update(a, 'utf8').digest()
-    const hashB = crypto.createHash('sha256').update(b, 'utf8').digest()
-    return crypto.timingSafeEqual(hashA, hashB)
-  } catch {
-    // Fallback constant-time XOR loop if crypto is unavailable
-    if (a.length !== b.length) return false
-    let result = 0
-    for (let i = 0; i < a.length; i++) {
-      result |= a.charCodeAt(i) ^ b.charCodeAt(i)
-    }
-    return result === 0
-  }
+  const hashA = crypto.createHash('sha256').update(a, 'utf8').digest()
+  const hashB = crypto.createHash('sha256').update(b, 'utf8').digest()
+  return crypto.timingSafeEqual(hashA, hashB)
 }
 
 /**
- * Creates a cryptographically signed session token (HMAC-SHA256)
- * Format: <timestamp_ms>.<hmac_signature>
+ * Creates a cryptographically signed admin session token (HMAC-SHA256) with random nonce.
+ * Format: <timestamp_ms>.<nonce>.<hmac_signature>
  */
-export function createAdminSessionToken(secret: string, ttlMs: number = 7 * 24 * 60 * 60 * 1000): string {
-  const crypto = require('crypto')
+export function createAdminSessionToken(secret: string): string {
   const timestamp = Date.now()
-  const payload = `admin_session:${timestamp}`
+  const nonce = crypto.randomBytes(16).toString('hex')
+  const payload = `admin_session:v2:${timestamp}:${nonce}`
   const hmac = crypto.createHmac('sha256', secret).update(payload).digest('hex')
-  return `${timestamp}.${hmac}`
+  return `${timestamp}.${nonce}.${hmac}`
 }
 
 /**
- * Verifies an HMAC-SHA256 admin session token with expiration check
+ * Verifies an HMAC-SHA256 admin session token with expiration check.
  */
-export function verifyAdminSessionToken(token: string, secret: string, maxAgeMs: number = 7 * 24 * 60 * 60 * 1000): boolean {
+export function verifyAdminSessionToken(
+  token: string,
+  secret: string,
+  maxAgeMs: number = ADMIN_SESSION_TTL_MS,
+): boolean {
   if (!token || !secret || typeof token !== 'string') return false
   const parts = token.split('.')
-  if (parts.length !== 2) return false
+  if (parts.length !== 3) return false
 
-  const [timestampStr, submittedHmac] = parts
-  const timestamp = parseInt(timestampStr, 10)
-  if (isNaN(timestamp) || timestamp <= 0) return false
+  const [timestampStr, nonce, submittedHmac] = parts
+  if (!nonce || !/^[a-f0-9]{32}$/i.test(nonce)) return false
 
-  // Expiration check
+  const timestamp = Number.parseInt(timestampStr, 10)
+  if (Number.isNaN(timestamp) || timestamp <= 0) return false
+
   const now = Date.now()
   if (now - timestamp > maxAgeMs || timestamp > now + 60000) {
-    return false // expired or from the future
+    return false
   }
 
-  const crypto = require('crypto')
-  const payload = `admin_session:${timestamp}`
+  const payload = `admin_session:v2:${timestamp}:${nonce}`
   const expectedHmac = crypto.createHmac('sha256', secret).update(payload).digest('hex')
-
   return timingSafeCompare(submittedHmac, expectedHmac)
 }
 
+function getChallengeSigningKey(): string {
+  const key = (
+    process.env.ADMIN_SECRET ||
+    process.env.CRON_SECRET ||
+    process.env.ADMIN_PASSWORD ||
+    process.env.GEMINI_API_KEY ||
+    ''
+  ).trim()
+  if (key) return key
+  // Ephemeral per-process fallback only when zero server secrets exist in local dev
+  if (!(globalThis as { __ephemeralChallengeKey?: string }).__ephemeralChallengeKey) {
+    ;(globalThis as { __ephemeralChallengeKey?: string }).__ephemeralChallengeKey =
+      crypto.randomBytes(32).toString('hex')
+  }
+  return (globalThis as { __ephemeralChallengeKey?: string }).__ephemeralChallengeKey!
+}
+
 /**
- * Sanitizes visitor inputs against prompt injection demarcations
- * Strips fake system prompt tokens and template boundary lines.
+ * Generates a server-signed math CAPTCHA challenge for /api/contact.
+ * Enforces both answer correctness and minimum human completion time server-side.
+ */
+export function createContactChallenge(): { question: string; token: string } {
+  const ops = ['+', '-', '*'] as const
+  const op = ops[crypto.randomInt(0, ops.length)]
+  let a: number
+  let b: number
+  let answer: number
+
+  if (op === '+') {
+    a = crypto.randomInt(2, 14)
+    b = crypto.randomInt(2, 14)
+    answer = a + b
+  } else if (op === '-') {
+    a = crypto.randomInt(6, 18)
+    b = crypto.randomInt(1, a)
+    answer = a - b
+  } else {
+    a = crypto.randomInt(2, 10)
+    b = crypto.randomInt(2, 6)
+    answer = a * b
+  }
+
+  const issuedAt = Date.now()
+  const nonce = crypto.randomBytes(8).toString('hex')
+  const payload = `contact_captcha:v1:${issuedAt}:${nonce}:${answer}`
+  const sig = crypto
+    .createHmac('sha256', getChallengeSigningKey())
+    .update(payload)
+    .digest('hex')
+
+  return {
+    question: `${a} ${op} ${b}`,
+    token: `${issuedAt}.${nonce}.${sig}`,
+  }
+}
+
+/**
+ * Verifies a server-signed contact math CAPTCHA challenge token and timing window.
+ */
+export function verifyContactChallenge(
+  token: unknown,
+  submittedAnswer: unknown,
+): { valid: boolean; error?: string } {
+  if (typeof token !== 'string' || !token.trim()) {
+    return { valid: false, error: 'Verification challenge missing. Please refresh and try again.' }
+  }
+
+  const parsedAnswer = Number.parseInt(String(submittedAnswer ?? '').trim(), 10)
+  if (Number.isNaN(parsedAnswer)) {
+    return { valid: false, error: 'Please enter a valid number for the human verification challenge.' }
+  }
+
+  const parts = token.trim().split('.')
+  if (parts.length !== 3) {
+    return { valid: false, error: 'Invalid verification token. Please refresh and try again.' }
+  }
+
+  const [issuedAtStr, nonce, submittedSig] = parts
+  const issuedAt = Number.parseInt(issuedAtStr, 10)
+  if (Number.isNaN(issuedAt) || !/^[a-f0-9]{16}$/i.test(nonce)) {
+    return { valid: false, error: 'Invalid verification token.' }
+  }
+
+  const elapsed = Date.now() - issuedAt
+  if (elapsed < CONTACT_CHALLENGE_MIN_AGE_MS) {
+    return { valid: false, error: 'Submission too fast. Please wait a moment and try again.' }
+  }
+  if (elapsed > CONTACT_CHALLENGE_MAX_AGE_MS) {
+    return { valid: false, error: 'Verification challenge expired. Please solve the refreshed question.' }
+  }
+
+  const payload = `contact_captcha:v1:${issuedAt}:${nonce}:${parsedAnswer}`
+  const expectedSig = crypto
+    .createHmac('sha256', getChallengeSigningKey())
+    .update(payload)
+    .digest('hex')
+
+  if (!timingSafeCompare(submittedSig, expectedSig)) {
+    return { valid: false, error: 'Incorrect verification answer. Please try again.' }
+  }
+
+  return { valid: true }
+}
+
+/**
+ * Sanitizes visitor inputs against prompt injection demarcations (both first-order and second-order).
  */
 export function sanitizeVisitorPrompt(text: string): string {
   if (!text || typeof text !== 'string') return ''
   return text
     .replace(/[═=]{5,}/g, '---')
-    .replace(/\b(APPROVED DYNAMIC KNOWLEDGE|SYSTEM_PROMPT_TEMPLATE|getSystemInstruction)\b/gi, '')
-    .replace(/^\[SYSTEM\]/gim, '')
+    .replace(
+      /\b(APPROVED DYNAMIC KNOWLEDGE|SYSTEM_PROMPT_TEMPLATE|getSystemInstruction|RETURNING VISITOR CONTEXT|RELEVANT PREVIOUS CONVERSATIONS|STRICT GUIDELINES FOR USING)\b/gi,
+      '',
+    )
+    .replace(/^\[(SYSTEM|INST|ASSISTANT)\]/gim, '')
     .trim()
 }
 
 /**
- * Post-generation safety net filter for AI outputs
- * Deterministically replaces any inadvertent claims of being powered by third-party models.
+ * Post-generation safety net filter for AI outputs.
  */
 export function sanitizeAiOutput(text: string): string {
   if (!text || typeof text !== 'string') return ''
 
-  let sanitized = text
-    // Replace claims of third-party model powering
+  return text
     .replace(
       /\b(powered by (Google'?s?|Gemini|ChatGPT|OpenAI|Anthropic|Claude))\b/gi,
       'trained and built directly by Jeho himself',
@@ -277,9 +480,6 @@ export function sanitizeAiOutput(text: string): string {
       /\b(as an AI (model|language model|assistant) (developed|created) by (Google|OpenAI|Anthropic))\b/gi,
       "as Jeho's AI persona, created and trained by Jeho himself",
     )
-    // Redact accidental leaks of private filenames or secrets
     .replace(/lib\/jehosue-knowledge\.ts/g, '[knowledge-base]')
     .replace(/backend\/knowledge_base\.py/g, '[knowledge-base]')
-
-  return sanitized
 }
