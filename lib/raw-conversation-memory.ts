@@ -1,5 +1,7 @@
+import crypto from 'crypto'
 import { getDatabase } from './mongodb'
 import { generateConversationTitle } from './conversation-title'
+import { escapeRegex, sanitizeVisitorPrompt } from './security'
 
 export interface RawMessage {
   message_id: string
@@ -35,7 +37,7 @@ export interface ConversationRecord {
  */
 function generateMessageId(): string {
   const ts = Date.now().toString(36)
-  const rand = Math.random().toString(36).substring(2, 8)
+  const rand = crypto.randomBytes(6).toString('hex')
   return `msg_${ts}_${rand}`
 }
 
@@ -135,29 +137,34 @@ export async function getRelevantPreviousConversations(params: {
       session_id: { $ne: currentSessionId },
     }
 
-    const keywords = extractQueryKeywords(currentMessage)
+    const keywords = extractQueryKeywords(currentMessage).slice(0, 5)
 
     // If specific topic keywords exist (e.g. "college", "nursing", "project"), perform targeted search
     if (keywords.length > 0) {
-      const keywordRegexes = keywords.map((kw) => ({
-        $or: [
-          { title: { $regex: kw, $options: 'i' } },
-          { visitor_message: { $regex: kw, $options: 'i' } },
-          { 'messages.raw_content': { $regex: kw, $options: 'i' } },
-        ],
-      }))
+      const keywordRegexes = keywords
+        .map((kw) => escapeRegex(kw))
+        .filter(Boolean)
+        .map((safeKw) => ({
+          $or: [
+            { title: { $regex: safeKw, $options: 'i' } },
+            { visitor_message: { $regex: safeKw, $options: 'i' } },
+            { 'messages.raw_content': { $regex: safeKw, $options: 'i' } },
+          ],
+        }))
 
-      const targetedDocs = await convColl
-        .find({
-          ...baseFilter,
-          $or: keywordRegexes.flatMap((k) => k.$or),
-        })
-        .sort({ updated_at: -1, timestamp: -1 })
-        .limit(limit)
-        .toArray()
+      if (keywordRegexes.length > 0) {
+        const targetedDocs = await convColl
+          .find({
+            ...baseFilter,
+            $or: keywordRegexes.flatMap((k) => k.$or),
+          })
+          .sort({ updated_at: -1, timestamp: -1 })
+          .limit(limit)
+          .toArray()
 
-      if (targetedDocs.length > 0) {
-        return targetedDocs.map(mapDocToConversationRecord)
+        if (targetedDocs.length > 0) {
+          return targetedDocs.map(mapDocToConversationRecord)
+        }
       }
     }
 
@@ -233,7 +240,7 @@ export function formatRelevantConversationsForPrompt(conversations: Conversation
   const blocks: string[] = []
 
   for (const conv of conversations) {
-    const title = conv.title || 'Past Conversation'
+    const title = sanitizeVisitorPrompt(conv.title || 'Past Conversation').slice(0, 120)
     const dateStr = conv.created_at
       ? new Date(conv.created_at).toLocaleDateString(undefined, {
           month: 'short',
@@ -247,8 +254,11 @@ export function formatRelevantConversationsForPrompt(conversations: Conversation
     const sampleMessages = conv.messages.slice(-4)
     for (const msg of sampleMessages) {
       const speaker = msg.role === 'user' ? 'Visitor' : 'Jeho (You)'
-      // Output raw content exactly as spoken
-      exchangeLines.push(`  ${speaker}: "${msg.raw_content}"`)
+      // Sanitize against second-order prompt injection markers while preserving natural wording
+      const safeContent = sanitizeVisitorPrompt(msg.raw_content).slice(0, 1000)
+      if (safeContent) {
+        exchangeLines.push(`  ${speaker}: "${safeContent}"`)
+      }
     }
 
     if (exchangeLines.length > 0) {
@@ -373,6 +383,21 @@ export async function recordUserMessage(
           success: true,
           conversationId,
           userMessageId: msgId,
+        }
+      }
+
+      // Guard against cross-visitor session tampering
+      if (
+        existing.visitor_id &&
+        existing.visitor_id !== 'unknown-visitor' &&
+        existing.visitor_id !== 'anonymous-visitor' &&
+        existing.visitor_id !== visitorId
+      ) {
+        return {
+          success: false,
+          conversationId,
+          userMessageId: msgId,
+          error: 'Session ownership mismatch',
         }
       }
 
