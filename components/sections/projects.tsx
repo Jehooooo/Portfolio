@@ -50,7 +50,7 @@ export function Projects() {
   useEffect(() => {
     const handleOpenProject = (e: Event) => {
       const customEvent = e as CustomEvent<{ id?: string; tab?: ProjectModalTab }>
-      const targetId = customEvent.detail?.id || 'dmmmsu-disaster-system'
+      const targetId = customEvent.detail?.id || 'bayanihan-hub'
       const found = projects.find((p) => p.id === targetId) || projects[0]
       if (found) {
         setInitialMediaTab(customEvent.detail?.tab ?? 'gallery')
@@ -64,8 +64,12 @@ export function Projects() {
   }, [])
 
   const showSpotlight = activeFilter === 'All' && filteredProjects.length > 2
-  const spotlightProject = showSpotlight ? filteredProjects[0] : null
-  const gridProjects = showSpotlight ? filteredProjects.slice(1) : filteredProjects
+  const spotlightProject = showSpotlight
+    ? (filteredProjects.find((p) => p.featured) ?? filteredProjects[0])
+    : null
+  const gridProjects = spotlightProject
+    ? filteredProjects.filter((p) => p !== spotlightProject)
+    : filteredProjects
 
   return (
     <section
