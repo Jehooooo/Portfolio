@@ -1,33 +1,13 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Download, Mail, Phone, Send, CheckCircle2, AlertCircle, Loader2, ShieldCheck } from 'lucide-react'
 import { Reveal } from '@/components/shared/reveal'
 import { profile } from '@/lib/portfolio-data'
 
-const INITIAL_CHALLENGE = { question: '3 + 4', answer: 7 }
-
-/** Generates a simple integer math challenge */
-function generateChallenge(): { question: string; answer: number } {
-  const ops = ['+', '-', '*'] as const
-  const op = ops[Math.floor(Math.random() * ops.length)]
-  let a: number, b: number, answer: number
-
-  if (op === '+') {
-    a = Math.floor(Math.random() * 12) + 1
-    b = Math.floor(Math.random() * 12) + 1
-    answer = a + b
-  } else if (op === '-') {
-    a = Math.floor(Math.random() * 12) + 4
-    b = Math.floor(Math.random() * (a - 1)) + 1
-    answer = a - b
-  } else {
-    a = Math.floor(Math.random() * 9) + 2
-    b = Math.floor(Math.random() * 5) + 2
-    answer = a * b
-  }
-
-  return { question: `${a} ${op} ${b}`, answer }
+interface SignedChallenge {
+  question: string
+  token: string
 }
 
 export function Contact() {
@@ -38,29 +18,38 @@ export function Contact() {
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [emailError, setEmailError] = useState('')
 
-  // Bot protection: timing token (set when form mounts on client)
-  const formOpenedAt = useRef<number>(0)
-
-  // Bot protection: math CAPTCHA (initialized with deterministic constant to prevent SSR hydration mismatch)
-  const [challenge, setChallenge] = useState<{ question: string; answer: number }>(INITIAL_CHALLENGE)
+  // Server-signed math CAPTCHA + unforgeable timing verification
+  const [challenge, setChallenge] = useState<SignedChallenge | null>(null)
   const [captchaInput, setCaptchaInput] = useState('')
   const [captchaError, setCaptchaError] = useState('')
 
   // Bot protection: honeypot (visually hidden, real users never fill this)
   const [honeypot, setHoneypot] = useState('')
 
-  // Client-side initialization after mount to generate random challenge safely
-  useEffect(() => {
-    setChallenge(generateChallenge())
-    formOpenedAt.current = Date.now()
+  const loadChallenge = useCallback(async () => {
+    try {
+      const res = await fetch('/api/contact', { cache: 'no-store' })
+      if (!res.ok) return
+      const data = await res.json()
+      if (data?.question && data?.challengeToken) {
+        setChallenge({ question: data.question, token: data.challengeToken })
+      }
+    } catch {
+      // Silent retry on next user interaction
+    }
   }, [])
 
-  // Refresh CAPTCHA challenge on every failed submit
-  const refreshChallenge = () => {
-    setChallenge(generateChallenge())
+  // Fetch initial server-signed challenge on mount
+  useEffect(() => {
+    loadChallenge()
+  }, [loadChallenge])
+
+  // Refresh server-signed CAPTCHA challenge on failed/completed submit
+  const refreshChallenge = useCallback(() => {
     setCaptchaInput('')
     setCaptchaError('')
-  }
+    loadChallenge()
+  }, [loadChallenge])
 
   const validateEmail = (val: string) => {
     const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
@@ -75,27 +64,24 @@ export function Contact() {
 
     // 1. Honeypot check (filled only by bots)
     if (honeypot.trim().length > 0) {
-      // Silently succeed for bots so they don't retry
       setStatusMessage({ type: 'success', text: 'Your message has been sent to Jeho!' })
       return
     }
 
-    // 2. Timing check (bots submit in < 1.5 seconds)
-    const elapsedMs = formOpenedAt.current > 0 ? Date.now() - formOpenedAt.current : 2000
-    if (elapsedMs < 1500) {
-      setStatusMessage({ type: 'error', text: 'Submission too fast. Please try again.' })
+    // 2. Ensure server-signed challenge is loaded and user entered a number
+    if (!challenge?.token) {
+      setCaptchaError('Loading verification challenge. Please try again in a moment.')
+      loadChallenge()
       return
     }
 
-    // 3. Math CAPTCHA check
-    const userAnswer = parseInt(captchaInput.trim(), 10)
-    if (isNaN(userAnswer) || userAnswer !== challenge.answer) {
-      setCaptchaError(`Incorrect answer. Please solve: ${challenge.question} = ?`)
-      refreshChallenge()
+    const parsedAnswer = Number.parseInt(captchaInput.trim(), 10)
+    if (Number.isNaN(parsedAnswer)) {
+      setCaptchaError(`Please enter a number to solve: ${challenge.question} = ?`)
       return
     }
 
-    // 4. Form field validation
+    // 3. Form field validation
     if (!name.trim()) {
       setStatusMessage({ type: 'error', text: 'Please enter your name.' })
       return
@@ -125,7 +111,8 @@ export function Contact() {
           email,
           message,
           _honeypot: honeypot,
-          _formLoadedAt: formOpenedAt.current,
+          _challengeToken: challenge.token,
+          _captchaAnswer: parsedAnswer,
         }),
       })
 
@@ -143,9 +130,7 @@ export function Contact() {
       setName('')
       setEmail('')
       setMessage('')
-      setCaptchaInput('')
       refreshChallenge()
-      formOpenedAt.current = Date.now()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'An error occurred while sending your message. Please try again.'
       setStatusMessage({ type: 'error', text: msg })
@@ -338,7 +323,7 @@ export function Contact() {
                   <label htmlFor="contact-captcha" className="text-xs text-muted-foreground whitespace-nowrap">
                     Verify:{' '}
                     <span className="font-bold text-foreground font-mono">
-                      {challenge.question} =
+                      {challenge ? `${challenge.question} =` : '... ='}
                     </span>
                   </label>
                   <input
