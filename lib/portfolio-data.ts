@@ -671,7 +671,7 @@ export const stats = [
 export const skillGroups = [
   {
     title: 'Web Development & Frameworks',
-    skills: ['HTML', 'CSS', 'JavaScript', 'React', 'Django', 'Flask'],
+    skills: ['HTML', 'CSS', 'JavaScript', 'React', 'Django', 'Flask', 'PyTorch'],
   },
   {
     title: 'Programming',
@@ -679,7 +679,7 @@ export const skillGroups = [
   },
   {
     title: 'Database & Tools',
-    skills: ['MongoDB', 'MySQL', 'Git', 'GitHub', 'Vercel'],
+    skills: ['MongoDB', 'MySQL', 'Git', 'GitHub', 'Vercel', 'VS Code', 'Antigravity', 'PyCharm'],
   },
   {
     title: 'Creative Tools',
