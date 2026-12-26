@@ -83,7 +83,7 @@ function ProjectMedia({ project, onPlayVideo, isSpotlight }: ProjectMediaProps) 
 
 const statusStyles: Record<Project['status'], string> = {
   Completed: 'bg-black/70 text-white border border-white/20',
-  'In Progress': 'bg-chart-2/20 text-chart-2 border border-chart-2/30',
+  'In Progress': 'bg-amber-950/85 text-amber-300 border border-amber-400/40',
   Planned: 'bg-muted/90 text-muted-foreground border border-border',
 }
 
@@ -129,7 +129,7 @@ export function ProjectCard({
 
         {/* Top-left Spotlight / Category Tag */}
         <div className="pointer-events-none absolute left-3 top-3 z-10 flex items-center gap-1.5">
-          {isSpotlight && (
+          {isSpotlight && project.featured && (
             <span className="rounded-full border border-emerald-400/40 bg-emerald-950/80 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-300 backdrop-blur-md">
               Featured Spotlight
             </span>
