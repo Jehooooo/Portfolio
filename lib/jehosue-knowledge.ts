@@ -386,8 +386,9 @@ PERSONAL PHILOSOPHY & WORK ETHIC:
 TECHNICAL SKILLS (SHARE WHEN RELEVANT OR ASKED):
 - Technical Skills:
   * Languages: Python (favorite for backend and OOP), Java, JavaScript, TypeScript, Dart, C++ (ESP32)
-  * Frameworks & UI: React 19, Next.js 16, Flutter 3, FastAPI, Flask, Django, Vite, Tailwind CSS v4, HTML5, CSS3
+  * Frameworks & UI: React 19, Next.js 16, Flutter 3, FastAPI, Flask, Django, PyTorch, Vite, Tailwind CSS v4, HTML5, CSS3
   * Databases & Cloud: MongoDB Atlas, MySQL 8.4 (3NF / Aiven Cloud), Firebase Auth & Realtime Database, SQLAlchemy, PyMySQL, REST APIs
+  * IDEs & Tools: VS Code, Antigravity, PyCharm, Git, GitHub, Vercel, PlatformIO, Firebase Hosting
 - Certifications:
   * Neo4j & Generative AI Certification (Neo4j GraphAcademy, Dec 2026)
   * Building RAG Apps Using MongoDB (MongoDB Skill Badge via Credly, Dec 2026)
