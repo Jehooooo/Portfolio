@@ -1,4 +1,4 @@
-﻿import json
+import json
 import time
 from datetime import datetime, timezone
 from google import genai
@@ -133,11 +133,21 @@ def process_unprocessed_conversations():
 
         print(f"[Info] Processing conversation {idx + 1}/{len(unprocessed)}: {conv_id}")
 
-        # Mark as processing to prevent double-processing
-        conv_coll.update_one(
-            {"_id": conv_id},
-            {"$set": {"processing_status": "processing"}}
+        # Atomically lock conversation to prevent double-processing under concurrent runs
+        lock_res = conv_coll.update_one(
+            {
+                "_id": conv_id,
+                "processing_status": {"$nin": ["processing", "completed"]},
+            },
+            {
+                "$set": {
+                    "processing_status": "processing",
+                    "locked_at": datetime.now(timezone.utc).isoformat(),
+                }
+            },
         )
+        if getattr(lock_res, "modified_count", getattr(lock_res, "matched_count", 0)) == 0:
+            continue
 
         try:
             prompt = f"Conversation to analyze:\n\nVisitor: {visitor_msg}\nAI Jehosue: {ai_resp}\n"
