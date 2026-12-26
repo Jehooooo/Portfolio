@@ -120,8 +120,6 @@ export type Project = {
   role: string
   categories: ProjectCategory[]
   status: ProjectStatus
-  // Buttons only render when a URL is provided.
-  githubUrl?: string
   projectUrl?: string
 }
 
@@ -312,7 +310,6 @@ export const projects: Project[] = [
     role: 'Lead Full-Stack Developer & Team Lead',
     categories: ['Full-Stack Web', 'Python'],
     status: 'Completed',
-    githubUrl: 'https://github.com/Jehooooo/Disaster-Emergency-Incident-Reports-Management-System',
   },
   {
     id: 'smart-chicken-feeder',
@@ -468,7 +465,6 @@ export const projects: Project[] = [
     role: 'Lead Developer, Firmware Engineer & Mobile Architect',
     categories: ['IoT & Mobile', 'Academic'],
     status: 'Completed',
-    githubUrl: 'https://github.com/Jehooooo/SMART-MOBILE-BASED-SOLAR-POWERED-CHICKEN-FEEDING-SYSTEM',
   },
   {
     id: 'bayanihan-hub',
@@ -637,7 +633,6 @@ export const projects: Project[] = [
     role: 'Lead Full-Stack Developer',
     categories: ['Full-Stack Web', 'AI Systems'],
     status: 'Completed',
-    githubUrl: 'https://github.com/Jehooooo/BayanihanHub',
   },
 ]
 
