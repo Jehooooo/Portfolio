@@ -1,6 +1,6 @@
 import { verifyAdminAuth } from '@/lib/admin-auth'
 import { getDatabase } from '@/lib/mongodb'
-import { trimApiResponse, escapeRegex } from '@/lib/security'
+import { trimApiResponse, escapeRegex, parsePositiveInt } from '@/lib/security'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limiter'
 import { ObjectId, Filter } from 'mongodb'
 
@@ -61,20 +61,20 @@ export async function GET(request: Request) {
     const url = new URL(request.url)
     const rawSearch = (url.searchParams.get('search') || '').trim().slice(0, 100)
     const search = escapeRegex(rawSearch)
-    const rawSessionId = (url.searchParams.get('sessionId') || '').trim().slice(0, 100)
-    const sessionId = escapeRegex(rawSessionId)
+    const rawSessionId = (url.searchParams.get('sessionId') || '').trim().slice(0, 64)
+    const cleanSessionId = rawSessionId ? rawSessionId.replace(/[^a-zA-Z0-9_-]/g, '') : ''
     const rawStatus = url.searchParams.get('status') || 'all'
     const status = ['all', 'pending', 'processed', 'failed'].includes(rawStatus) ? rawStatus : 'all'
-    const limit = Math.min(Math.max(parseInt(url.searchParams.get('limit') || '30', 10), 1), 100)
-    const page = Math.max(parseInt(url.searchParams.get('page') || '1', 10), 1)
+    const limit = parsePositiveInt(url.searchParams.get('limit'), 30, 1, 100)
+    const page = parsePositiveInt(url.searchParams.get('page'), 1, 1, 10000)
     const skip = (page - 1) * limit
 
     const convColl = db.collection<ConversationDoc>('conversations')
 
     const filter: Filter<ConversationDoc> = {}
 
-    if (sessionId) {
-      filter.session_id = sessionId
+    if (rawSessionId) {
+      filter.session_id = cleanSessionId || '__invalid_session__'
     }
 
     if (status === 'pending') {
