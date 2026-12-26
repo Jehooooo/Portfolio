@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer'
+import { escapeHtml, sanitizeEmailHeader } from '@/lib/security'
 
 export interface EmailDispatchResult {
   success: boolean
@@ -20,10 +21,21 @@ export async function dispatchContactEmail(data: {
   message: string
 }): Promise<EmailDispatchResult> {
   const recipientEmail = 'jehosuebiscarra@gmail.com'
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://jehooooo.vercel.app'
   const gmailPassword =
     process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS || ''
   const gmailUser =
     process.env.GMAIL_USER || process.env.SMTP_USER || recipientEmail
+
+  // Sanitize header values against SMTP header / CRLF injection
+  const headerSafeName = sanitizeEmailHeader(data.name, 80) || 'Portfolio Visitor'
+  const headerSafeEmail = sanitizeEmailHeader(data.email, 254)
+
+  // Escape HTML strictly at the email HTML rendering sink
+  const htmlSafeName = escapeHtml(data.name)
+  const htmlSafeEmail = escapeHtml(headerSafeEmail)
+  const htmlSafeMessage = escapeHtml(data.message)
+  const encodedMailtoEmail = encodeURIComponent(headerSafeEmail)
 
   // 1. TIER 1: Nodemailer via Gmail SMTP (Direct & 100% reliable)
   if (gmailPassword.trim().length > 0) {
@@ -38,37 +50,37 @@ export async function dispatchContactEmail(data: {
 
       const htmlContent = `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff; color: #1a202c;">
-          <div style="border-bottom: 2px solid #6366f1; padding-bottom: 16px; margin-bottom: 20px;">
+          <div style="border-bottom: 2px solid #1c1815; padding-bottom: 16px; margin-bottom: 20px;">
             <h2 style="margin: 0; color: #1a202c; font-size: 20px; font-weight: 700;">New Message from Portfolio Contact Form</h2>
-            <p style="margin: 4px 0 0; color: #718096; font-size: 13px;">Received on ${new Date().toLocaleString('en-US', { timeZone: 'Asia/Manila' })} (PHT)</p>
+            <p style="margin: 4px 0 0; color: #718096; font-size: 13px;">Received on ${escapeHtml(new Date().toLocaleString('en-US', { timeZone: 'Asia/Manila' }))} (PHT)</p>
           </div>
 
           <div style="margin-bottom: 16px; padding: 12px 16px; background-color: #f7fafc; border-radius: 8px;">
-            <p style="margin: 0 0 6px; font-size: 14px;"><strong>Sender Name:</strong> ${data.name}</p>
-            <p style="margin: 0; font-size: 14px;"><strong>Email Address:</strong> <a href="mailto:${data.email}" style="color: #6366f1; text-decoration: none;">${data.email}</a></p>
+            <p style="margin: 0 0 6px; font-size: 14px;"><strong>Sender Name:</strong> ${htmlSafeName}</p>
+            <p style="margin: 0; font-size: 14px;"><strong>Email Address:</strong> <a href="mailto:${encodedMailtoEmail}" style="color: #1c1815; text-decoration: underline;">${htmlSafeEmail}</a></p>
           </div>
 
           <div style="margin-bottom: 20px;">
             <h3 style="margin: 0 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.5px; color: #4a5568;">Message:</h3>
-            <div style="padding: 16px; background-color: #edf2f7; border-radius: 8px; font-size: 14px; line-height: 1.6; white-space: pre-wrap; color: #2d3748;">${data.message}</div>
+            <div style="padding: 16px; background-color: #edf2f7; border-radius: 8px; font-size: 14px; line-height: 1.6; white-space: pre-wrap; color: #2d3748;">${htmlSafeMessage}</div>
           </div>
 
           <div style="text-align: center; margin-top: 24px;">
-            <a href="mailto:${data.email}?subject=Re:%20Portfolio%20Inquiry" style="display: inline-block; padding: 10px 20px; background-color: #1a202c; color: #ffffff; text-decoration: none; border-radius: 8px; font-size: 13px; font-weight: 600;">Reply directly to ${data.name}</a>
+            <a href="mailto:${encodedMailtoEmail}?subject=Re:%20Portfolio%20Inquiry" style="display: inline-block; padding: 10px 20px; background-color: #1a202c; color: #ffffff; text-decoration: none; border-radius: 8px; font-size: 13px; font-weight: 600;">Reply directly to ${htmlSafeName}</a>
           </div>
 
           <p style="margin-top: 24px; font-size: 11px; color: #a0aec0; text-align: center; border-top: 1px solid #edf2f7; padding-top: 12px;">
-            Sent automatically from your portfolio website at <a href="https://www.jehobiscarra.com" style="color: #718096;">jehobiscarra.com</a>
+            Sent automatically from your portfolio website at <a href="${escapeHtml(siteUrl)}" style="color: #718096;">${escapeHtml(siteUrl.replace(/^https?:\/\//, ''))}</a>
           </p>
         </div>
       `
 
       await transporter.sendMail({
-        from: `"${data.name} via Portfolio" <${gmailUser.trim()}>`,
+        from: `"${headerSafeName} via Portfolio" <${gmailUser.trim()}>`,
         to: recipientEmail,
-        replyTo: data.email,
-        subject: `[Portfolio Contact] Message from ${data.name}`,
-        text: `From: ${data.name} (${data.email})\n\nMessage:\n${data.message}`,
+        replyTo: headerSafeEmail,
+        subject: `[Portfolio Contact] Message from ${headerSafeName}`,
+        text: `From: ${headerSafeName} (${headerSafeEmail})\n\nMessage:\n${data.message}`,
         html: htmlContent,
       })
 
@@ -91,10 +103,11 @@ export async function dispatchContactEmail(data: {
         body: JSON.stringify({
           from: 'Portfolio Contact <onboarding@resend.dev>',
           to: [recipientEmail],
-          reply_to: data.email,
-          subject: `[Portfolio Contact] Message from ${data.name}`,
-          text: `From: ${data.name} (${data.email})\n\nMessage:\n${data.message}`,
+          reply_to: headerSafeEmail,
+          subject: `[Portfolio Contact] Message from ${headerSafeName}`,
+          text: `From: ${headerSafeName} (${headerSafeEmail})\n\nMessage:\n${data.message}`,
         }),
+        signal: AbortSignal.timeout(8000),
       })
 
       if (res.ok) {
@@ -113,17 +126,18 @@ export async function dispatchContactEmail(data: {
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
-        Origin: 'https://jehooooo.vercel.app',
-        Referer: 'https://jehooooo.vercel.app/',
+        Origin: siteUrl,
+        Referer: `${siteUrl}/`,
       },
       body: JSON.stringify({
-        name: data.name,
-        email: data.email,
+        name: headerSafeName,
+        email: headerSafeEmail,
         message: data.message,
-        _subject: `Portfolio Message from ${data.name}`,
+        _subject: `Portfolio Message from ${headerSafeName}`,
         _template: 'table',
         _captcha: 'false',
       }),
+      signal: AbortSignal.timeout(8000),
     })
 
     const result = await response.json().catch(() => null)
@@ -144,13 +158,13 @@ export async function dispatchContactEmail(data: {
     return {
       success: false,
       method: 'formsubmit',
-      error: result?.message || 'FormSubmit forwarding did not complete.',
+      error: 'FormSubmit forwarding did not complete.',
     }
-  } catch (fsErr) {
+  } catch {
     return {
       success: false,
       method: 'none',
-      error: fsErr instanceof Error ? fsErr.message : 'All email dispatch methods failed.',
+      error: 'Email dispatch failed.',
     }
   }
 }
