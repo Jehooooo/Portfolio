@@ -1,33 +1,30 @@
 import { processUnprocessedConversations } from '@/lib/knowledge-processor'
 import { timingSafeCompare, trimApiResponse } from '@/lib/security'
+import { verifyAdminAuth } from '@/lib/admin-auth'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limiter'
 
 export const dynamic = 'force-dynamic'
 
-function isAuthorized(req: Request): boolean {
-  const cronSecret = process.env.CRON_SECRET || ''
-  if (!cronSecret && process.env.NODE_ENV === 'development') {
-    return true
-  }
+async function isAuthorized(req: Request): Promise<boolean> {
+  const cronSecret = (process.env.CRON_SECRET || '').trim()
 
-  if (!cronSecret) {
-    return false
-  }
+  if (cronSecret) {
+    const authHeader = req.headers.get('authorization') || ''
+    if (authHeader.startsWith('Bearer ')) {
+      const token = authHeader.slice(7).trim()
+      if (timingSafeCompare(token, cronSecret)) {
+        return true
+      }
+    }
 
-  const authHeader = req.headers.get('authorization') || ''
-  if (authHeader.startsWith('Bearer ')) {
-    const token = authHeader.slice(7).trim()
-    if (timingSafeCompare(token, cronSecret)) {
+    const xCronSecret = req.headers.get('x-cron-secret') || ''
+    if (xCronSecret && timingSafeCompare(xCronSecret, cronSecret)) {
       return true
     }
   }
 
-  const xCronSecret = req.headers.get('x-cron-secret') || ''
-  if (xCronSecret && timingSafeCompare(xCronSecret, cronSecret)) {
-    return true
-  }
-
-  return false
+  // Fallback: allow authenticated admins (fails closed when unconfigured)
+  return verifyAdminAuth(req)
 }
 
 async function handleCronTrigger(req: Request) {
@@ -41,9 +38,9 @@ async function handleCronTrigger(req: Request) {
     )
   }
 
-  if (!isAuthorized(req)) {
+  if (!(await isAuthorized(req))) {
     return Response.json(
-      trimApiResponse({ error: 'Unauthorized: Invalid or missing CRON_SECRET.' }),
+      trimApiResponse({ error: 'Unauthorized: Invalid or missing authorization.' }),
       { status: 401 },
     )
   }
