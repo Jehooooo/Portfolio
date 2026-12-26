@@ -1,10 +1,20 @@
 import { verifyAdminAuth } from '@/lib/admin-auth'
 import { getDatabase } from '@/lib/mongodb'
 import { trimApiResponse } from '@/lib/security'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limiter'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: Request) {
+  const clientIp = getClientIp(request)
+  const rateLimit = checkRateLimit(`admin-stats:${clientIp}`, 60, 60 * 1000)
+  if (!rateLimit.allowed) {
+    return Response.json(
+      trimApiResponse({ error: 'Too many requests. Please slow down.' }),
+      { status: 429, headers: { 'Retry-After': String(rateLimit.resetTime) } },
+    )
+  }
+
   const isAuth = await verifyAdminAuth(request)
   if (!isAuth) {
     return Response.json(
@@ -92,11 +102,10 @@ export async function GET(request: Request) {
       }),
     )
   } catch (error) {
+    console.error('[AdminStats] Failed to fetch admin stats:', error)
     return Response.json(
       trimApiResponse({
-        error: `Failed to fetch admin stats: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
+        error: 'Failed to fetch admin stats.',
       }),
       { status: 500 },
     )
