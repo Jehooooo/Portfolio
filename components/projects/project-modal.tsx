@@ -17,7 +17,6 @@ import {
   Film,
   Images,
 } from 'lucide-react'
-import { GithubIcon } from '@/components/shared/brand-icons'
 import type { Project, FeatureDetail } from '@/lib/portfolio-data'
 
 export type ProjectModalTab = 'gallery' | 'video'
@@ -276,7 +275,7 @@ export function ProjectModal({
                 </span>
               )}
               <span className="font-mono text-xs text-muted-foreground">
-                {project.categories.join(' â€¢ ')}
+                {project.categories.join(' • ')}
               </span>
             </div>
 
@@ -320,7 +319,7 @@ export function ProjectModal({
               </p>
             </div>
 
-            {/* Dual-Mode Media Switcher (Screenshots Gallery â†” Walkthrough Demo Video) */}
+            {/* Dual-Mode Media Switcher (Screenshots Gallery ↔ Walkthrough Demo Video) */}
             {(hasGallery || hasVideo) && (
               <div className="mb-8">
                 {hasGallery && hasVideo && (
@@ -821,24 +820,11 @@ export function ProjectModal({
               </div>
             )}
 
-            {/* Links Footer */}
+            {/* Modal Footer */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-6">
               <p className="font-mono text-[11px] text-muted-foreground">
                 Press <kbd className="rounded border border-border bg-card px-1.5 py-0.5 text-foreground">Esc</kbd> or click outside to close
               </p>
-
-              <div className="flex flex-wrap gap-2.5">
-                {project.githubUrl && (
-                  <a
-                    href={project.githubUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn-bw-primary inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-md transition-transform duration-200 hover:-translate-y-0.5"
-                  >
-                    <GithubIcon size={14} /> GitHub Repository
-                  </a>
-                )}
-              </div>
             </div>
           </div>
         </div>
