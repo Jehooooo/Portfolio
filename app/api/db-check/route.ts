@@ -24,11 +24,10 @@ export async function GET(request: Request) {
   const isAdmin = await verifyAdminAuth(request)
 
   const startedAt = Date.now()
-  const dbName = process.env.MONGODB_DB_NAME || 'portfolio'
+  const dbName = process.env.MONGODB_DB_NAME || 'jehosue_ai'
   const uri = process.env.MONGODB_URI || ''
 
   // 3. For Public Non-Admin Requests: Return Minimal Sanitized Health Status Only
-  // (Prevents disclosure of MongoDB cluster domains, collection names, or backend URLs)
   if (!isAdmin) {
     try {
       if (!uri) {
@@ -43,7 +42,9 @@ export async function GET(request: Request) {
     }
   }
 
-  // 4. For Authenticated Administrators: Return Full Diagnostics
+  const configuredBackendUrl = (process.env.PYTHON_BACKEND_URL || '').trim()
+
+  // 4. For Authenticated Administrators: Return Sanitized Diagnostics
   const result: {
     status: 'connected' | 'error' | 'unconfigured'
     timestamp: string
@@ -55,11 +56,10 @@ export async function GET(request: Request) {
       pingSuccess: boolean
       collections?: string[]
       error?: string
-      hint?: string
     }
     services: {
       geminiConfigured: boolean
-      pythonBackendUrl: string
+      pythonBackendConfigured: boolean
       pythonBackendReachable?: boolean
     }
   } = {
@@ -73,24 +73,31 @@ export async function GET(request: Request) {
     },
     services: {
       geminiConfigured: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim().length > 0),
-      pythonBackendUrl: process.env.PYTHON_BACKEND_URL || 'http://127.0.0.1:5000',
+      pythonBackendConfigured: Boolean(configuredBackendUrl),
     },
   }
 
-  // Check Python backend reachability
-  try {
-    const pyCheck = await fetch(`${result.services.pythonBackendUrl}/api/knowledge`, {
-      method: 'GET',
-      signal: AbortSignal.timeout(2000),
-    })
-    result.services.pythonBackendReachable = pyCheck.ok || pyCheck.status === 403
-  } catch {
-    result.services.pythonBackendReachable = false
+  // Only probe Python backend if explicitly configured
+  if (configuredBackendUrl) {
+    try {
+      const parsed = new URL(configuredBackendUrl)
+      if (parsed.protocol === 'https:' || (parsed.protocol === 'http:' && process.env.NODE_ENV !== 'production')) {
+        const pyCheck = await fetch(`${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}/api/health`, {
+          method: 'GET',
+          signal: AbortSignal.timeout(2000),
+        })
+        result.services.pythonBackendReachable = pyCheck.ok
+      } else {
+        result.services.pythonBackendReachable = false
+      }
+    } catch {
+      result.services.pythonBackendReachable = false
+    }
   }
 
   if (!result.mongodb.configured) {
     result.status = 'unconfigured'
-    result.mongodb.error = 'MONGODB_URI is not declared in environment variables.'
+    result.mongodb.error = 'Database connection is not configured on the server.'
     return NextResponse.json(trimApiResponse(result), { status: 503 })
   }
 
@@ -114,11 +121,11 @@ export async function GET(request: Request) {
 
     return NextResponse.json(trimApiResponse(result), { status: 200 })
   } catch (err: unknown) {
-    const error = err as Error & { code?: number | string }
+    console.error('[DBCheck] Connection ping error:', err)
     result.status = 'error'
     result.latencyMs = Date.now() - startedAt
     result.mongodb.pingSuccess = false
-    result.mongodb.error = error?.message || 'Database connection error'
+    result.mongodb.error = 'Database connection check failed.'
 
     return NextResponse.json(trimApiResponse(result), { status: 500 })
   }
