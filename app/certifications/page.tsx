@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Certifications | Jehosue Biscarra',
     description:
-      'Verified certifications across AI, software engineering, and cybersecurity â€” each inspectable and verifiable at its source.',
+      'Verified certifications across AI, software engineering, and cybersecurity — each inspectable and verifiable at its source.',
   },
 }
 
@@ -52,7 +52,7 @@ export default function CertificationsPage() {
               certifications
             </h1>
             <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-muted-foreground">
-              Credentials across AI, software engineering, and cybersecurity â€” click any plaque to inspect and verify at its source.
+              Credentials across AI, software engineering, and cybersecurity — click any plaque to inspect and verify at its source.
             </p>
           </Reveal>
         </header>
