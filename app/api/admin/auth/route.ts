@@ -1,10 +1,13 @@
 import { cookies } from 'next/headers'
 import { verifyAdminAuth } from '@/lib/admin-auth'
 import {
+  ADMIN_SESSION_TTL_MS,
   trimApiResponse,
   timingSafeCompare,
   createAdminSessionToken,
   validateRequestHeaders,
+  readJsonBody,
+  verifySameOrigin,
 } from '@/lib/security'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limiter'
 
@@ -16,7 +19,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(request: Request) {
   try {
-    // Validate headers & payload limit (16 KB max)
+    // 1. Validate headers & enforce actual UTF-8 payload limit (16 KB max)
     const headerCheck = validateRequestHeaders(request, 16 * 1024)
     if (!headerCheck.valid) {
       return Response.json(
@@ -25,7 +28,7 @@ export async function POST(request: Request) {
       )
     }
 
-    // 1. Rate Limiting: Max 5 login attempts per minute per IP
+    // 2. Rate Limiting: Max 5 login attempts per minute per IP
     const clientIp = getClientIp(request)
     const rateLimit = checkRateLimit(`admin-login:${clientIp}`, 5, 60 * 1000)
 
@@ -38,30 +41,30 @@ export async function POST(request: Request) {
       )
     }
 
-    let body: Record<string, unknown> = {}
-    try {
-      body = await request.json()
-    } catch {
+    const parsedBody = await readJsonBody<Record<string, unknown>>(request, 16 * 1024)
+    if (!parsedBody.valid) {
       return Response.json(
-        trimApiResponse({ error: 'Malformed JSON payload.' }),
-        { status: 400 },
+        trimApiResponse({ error: parsedBody.error }),
+        { status: parsedBody.status },
       )
     }
+    const body = parsedBody.data
 
     const submitted = String(body.password || body.secret || '').trim()
     const configuredPassword = (process.env.ADMIN_PASSWORD || '').replace(/^["']|["']$/g, '').trim()
     const configuredSecret = (process.env.ADMIN_SECRET || '').replace(/^["']|["']$/g, '').trim()
 
     if (!configuredPassword && !configuredSecret) {
+      console.error('[AdminAuth] Admin authentication secrets are not configured.')
       return Response.json(
         trimApiResponse({
-          error: 'Neither ADMIN_PASSWORD nor ADMIN_SECRET is configured in server environment variables.',
+          error: 'Admin authentication is not configured on the server.',
         }),
-        { status: 500 },
+        { status: 503 },
       )
     }
 
-    // 2. Timing-safe constant-time comparison
+    // 3. Timing-safe constant-time comparison
     const isValid =
       (configuredPassword && timingSafeCompare(submitted, configuredPassword)) ||
       (configuredSecret && timingSafeCompare(submitted, configuredSecret))
@@ -73,18 +76,18 @@ export async function POST(request: Request) {
       )
     }
 
-    // 3. Cryptographically signed HMAC session token
+    // 4. Cryptographically signed HMAC v2 session token with random nonce
     const authKey = configuredSecret || configuredPassword
     const signedSessionToken = createAdminSessionToken(authKey)
 
-    // Set secure HTTP-only cookie
+    // Set strict HTTP-only session cookie (24h TTL)
     const cookieStore = await cookies()
     cookieStore.set('admin_session', signedSessionToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      sameSite: 'strict',
       path: '/',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
+      maxAge: Math.floor(ADMIN_SESSION_TTL_MS / 1000),
     })
 
     return Response.json(
@@ -128,15 +131,42 @@ export async function GET(request: Request) {
 
 /**
  * DELETE /api/admin/auth
- * Logs out and clears admin_session cookie
+ * Logs out and clears admin_session cookie (CSRF-protected)
  */
-export async function DELETE() {
+export async function DELETE(request: Request) {
+  const clientIp = getClientIp(request)
+  const rateLimit = checkRateLimit(`admin-logout:${clientIp}`, 30, 60 * 1000)
+  if (!rateLimit.allowed) {
+    return Response.json(
+      trimApiResponse({ error: 'Too many logout requests.' }),
+      { status: 429, headers: { 'Retry-After': String(rateLimit.resetTime) } },
+    )
+  }
+
+  if (!verifySameOrigin(request)) {
+    return Response.json(
+      trimApiResponse({ error: 'Forbidden: Invalid request origin.' }),
+      { status: 403 },
+    )
+  }
+
   const cookieStore = await cookies()
-  cookieStore.delete('admin_session')
+  cookieStore.set('admin_session', '', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    path: '/',
+    maxAge: 0,
+  })
   return Response.json(
     trimApiResponse({
       success: true,
       message: 'Logged out successfully.',
     }),
+    {
+      headers: {
+        'Clear-Site-Data': '"cookies"',
+      },
+    },
   )
 }
