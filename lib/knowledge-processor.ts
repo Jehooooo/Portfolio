@@ -281,11 +281,17 @@ export async function processUnprocessedConversations(options?: {
       continue
     }
 
-    // Lock conversation to prevent race conditions
-    await convColl.updateOne(
-      { _id: convId },
+    // Atomically lock conversation to prevent duplicate processing under concurrent runs
+    const lockRes = await convColl.updateOne(
+      {
+        _id: convId,
+        processing_status: { $nin: ['processing', 'completed'] },
+      },
       { $set: { processing_status: 'processing', locked_at: new Date().toISOString() } },
     )
+    if (lockRes.modifiedCount === 0) {
+      continue
+    }
 
     try {
       const prompt = `Conversation to analyze:\n\nVisitor: ${visitorMsg}\nAI Jehosue: ${aiResp}\n`
