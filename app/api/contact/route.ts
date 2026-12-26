@@ -5,10 +5,14 @@ import { getDatabase } from '@/lib/mongodb'
 import { dispatchContactEmail } from '@/lib/email-service'
 import {
   validateRequestHeaders,
+  readJsonBody,
   validateString,
-  escapeHtml,
   trimApiResponse,
+  createContactChallenge,
+  verifyContactChallenge,
 } from '@/lib/security'
+
+export const dynamic = 'force-dynamic'
 
 // Known disposable / burner email domains
 const DISPOSABLE_DOMAINS = new Set([
@@ -65,6 +69,33 @@ function analyzeEmailAuthenticity(email: string): { valid: boolean; reason?: str
   return { valid: true }
 }
 
+/**
+ * GET /api/contact
+ * Issues a server-signed math CAPTCHA challenge & timestamp token for bot protection.
+ */
+export async function GET(req: Request) {
+  const clientIp = getClientIp(req)
+  const rateLimit = checkRateLimit(`contact-challenge:${clientIp}`, 30, 60 * 1000)
+
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      trimApiResponse({
+        error: `Too many challenge requests. Please retry in ${rateLimit.resetTime}s.`,
+      }),
+      { status: 429, headers: { 'Retry-After': String(rateLimit.resetTime) } },
+    )
+  }
+
+  const { question, token } = createContactChallenge()
+  return NextResponse.json(
+    { question, challengeToken: token },
+    {
+      status: 200,
+      headers: { 'Cache-Control': 'no-store, private, max-age=0' },
+    },
+  )
+}
+
 export async function POST(req: Request) {
   // 1. Restrict File Uploads & Validate Content-Type / Size Limit (Max 64 KB)
   const headerCheck = validateRequestHeaders(req, 64 * 1024)
@@ -92,17 +123,16 @@ export async function POST(req: Request) {
   }
 
   try {
-    let body: Record<string, unknown>
-    try {
-      body = await req.json()
-    } catch {
+    const parsedBody = await readJsonBody<Record<string, unknown>>(req, 64 * 1024)
+    if (!parsedBody.valid) {
       return NextResponse.json(
-        trimApiResponse({ error: 'Malformed JSON payload.' }),
-        { status: 400 },
+        trimApiResponse({ error: parsedBody.error }),
+        { status: parsedBody.status },
       )
     }
+    const body = parsedBody.data
 
-    const { _honeypot, _formLoadedAt } = body
+    const { _honeypot, _challengeToken, _captchaAnswer } = body
 
     // Bot Trap (Honeypot) - bots fill hidden fields
     if (_honeypot && typeof _honeypot === 'string' && _honeypot.trim().length > 0) {
@@ -111,16 +141,13 @@ export async function POST(req: Request) {
       )
     }
 
-    // Timing Check - bots submit too fast (< 1.5 seconds)
-    const formLoadedAt = _formLoadedAt ? Number(_formLoadedAt) : 0
-    if (formLoadedAt > 0) {
-      const elapsedMs = Date.now() - formLoadedAt
-      if (elapsedMs < 1200) {
-        return NextResponse.json(
-          trimApiResponse({ error: 'Submission too fast. Please try again.' }),
-          { status: 400 },
-        )
-      }
+    // Server-side signed CAPTCHA + unforgeable minimum timing verification
+    const captchaCheck = verifyContactChallenge(_challengeToken, _captchaAnswer)
+    if (!captchaCheck.valid) {
+      return NextResponse.json(
+        trimApiResponse({ error: captchaCheck.error || 'Human verification failed.' }),
+        { status: 400 },
+      )
     }
 
     // Validate inputs
@@ -215,14 +242,16 @@ export async function POST(req: Request) {
       )
     }
 
-    const safeName = escapeHtml(nameVal.sanitized)
-    const safeMessage = escapeHtml(messageVal.sanitized)
+    // Keep plain validated strings in storage; HTML escaping & header sanitization are enforced at the email sink
+    // and React auto-escapes text in the Admin UI (prevents double-encoding artifacts like &#039;).
+    const cleanName = nameVal.sanitized
+    const cleanMessage = messageVal.sanitized
 
     // Dispatch email via multi-tier email service (Gmail SMTP -> Resend -> FormSubmit)
     const emailDispatch = await dispatchContactEmail({
-      name: safeName,
+      name: cleanName,
       email: cleanEmail,
-      message: safeMessage,
+      message: cleanMessage,
     })
 
     // Store message permanently in MongoDB Atlas contact_messages collection
@@ -230,9 +259,9 @@ export async function POST(req: Request) {
       const db = await getDatabase()
       if (db) {
         await db.collection('contact_messages').insertOne({
-          name: safeName,
+          name: cleanName,
           email: cleanEmail,
-          message: safeMessage,
+          message: cleanMessage,
           created_at: new Date().toISOString(),
           status: 'unread',
           client_ip: clientIp,
